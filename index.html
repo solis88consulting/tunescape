@@ -133,7 +133,6 @@
       gap: 0.5rem;
     }
 
-    /* On/Off Switch */
     .power-toggle-wrap {
       display: inline-flex;
       align-items: center;
@@ -182,7 +181,6 @@
       transform: translateX(22px);
     }
 
-    /* Now Playing Studio Deck */
     .now-playing-card {
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(168, 85, 247, 0.08));
       border: 1px solid var(--border);
@@ -238,7 +236,6 @@
       gap: 0.75rem;
     }
 
-    /* Visualizer + Photo Stage */
     #stageContainer {
       position: relative;
       background: #05080f;
@@ -327,7 +324,6 @@
       gap: 0.5rem;
     }
 
-    /* Tape Decks */
     .tape-deck {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -402,7 +398,6 @@
     .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
     .grow { flex: 1; min-width: 140px; }
 
-    /* EQ */
     .eq-bands {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -431,7 +426,6 @@
 
     .eq-col span { font-size: 0.74rem; color: var(--muted); }
 
-    /* Track Library */
     .track-list {
       display: flex;
       flex-direction: column;
@@ -491,6 +485,12 @@
       border-color: rgba(34, 197, 94, 0.5);
     }
 
+    .badge-playlist {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
     #lyricsBox {
       white-space: pre-wrap;
       line-height: 1.55;
@@ -533,8 +533,9 @@
       <span>Now Playing / Studio Deck</span>
       <div class="row">
         <span class="badge" id="npSourceBadge">Ready</span>
-        <button id="npToTape1Btn" class="btn-tape1">Add to DJ Deck (Tape 1)</button>
-        <button id="npToTape2Btn" class="btn-tape2">Add to DJ Deck (Tape 2)</button>
+        <button id="npSaveToLibBtn" class="btn-xs">Save to Library</button>
+        <button id="npToTape1Btn" class="btn-tape1">Send to Tape 1</button>
+        <button id="npToTape2Btn" class="btn-tape2">Send to Tape 2</button>
       </div>
     </div>
 
@@ -544,7 +545,7 @@
         <div id="npPlaceholderArt" class="np-art" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:0.75rem;">♪</div>
         <div>
           <div id="npTitle" style="font-weight:700;font-size:1rem;">No track loaded yet</div>
-          <div class="hint" id="npSubtitle">Add a song (.mp3/.wav, including 3GB+ files) or paste a YouTube link below.</div>
+          <div class="hint" id="npSubtitle">Import songs or paste a YouTube song/playlist link to listen in the Studio Deck first, then send chosen tracks to Tape 1 or Tape 2.</div>
         </div>
       </div>
 
@@ -580,18 +581,18 @@
     </div>
   </section>
 
-  <!-- Add Song / YouTube + Photo + Visualizer Quick Bar -->
+  <!-- Add YouTube Video or Playlist + Photo + Visualizer Quick Bar -->
   <section class="panel">
     <div class="panel-title">
-      <span>Add Song or YouTube Link + Stage Photo</span>
-      <span class="hint" id="importStatusBanner">3GB+ local files stream directly in-session; files under 25MB also save in browser storage.</span>
+      <span>Add YouTube Song or Playlist + Stage Photo</span>
+      <span class="hint" id="importStatusBanner">Listen in Now Playing first, save songs or YouTube playlists to Music Library, and load any track onto Tape 1 / Tape 2.</span>
     </div>
     <div class="row">
-      <input id="trackTitleInput" class="grow" placeholder="Track title (e.g., Midnight Drive - Artist)" />
-      <input id="ytUrlInput" class="grow" placeholder="Paste YouTube link (watch, youtu.be, or shorts)" />
+      <input id="ytUrlInput" class="grow" placeholder="Paste YouTube video or playlist link (watch, youtu.be, shorts, or ?list=...)" />
       <button type="button" id="pickTrackPhotoBtn">Add Song Photo</button>
       <input type="file" id="newTrackPhotoInput" accept="image/*" class="sr-file-input" />
-      <button id="addTrackBtn" class="btn-primary">Add to Studio &amp; Stage</button>
+      <button id="addTrackBtn" class="btn-primary">Add &amp; Play in Studio</button>
+      <button id="saveYtPlaylistBtn" class="btn-xs">Save to Music Library</button>
       <button id="addToDeck1Btn" class="btn-tape1">+ Tape 1</button>
       <button id="addToDeck2Btn" class="btn-tape2">+ Tape 2</button>
     </div>
@@ -758,14 +759,14 @@
     </div>
   </section>
 
-  <!-- Saved Library & Genius Lyrics -->
+  <!-- Music Library & Genius Lyrics -->
   <section class="grid-2">
     <div class="panel">
       <div class="panel-title">
-        <span>Saved Songs &amp; YouTube Queue</span>
+        <span>Music Library</span>
         <div class="row">
           <button type="button" id="bpmFilterToggleBtn" class="btn-xs" title="Show only tracks within ±5 BPM of active deck">±5 BPM Match: Off</button>
-          <button id="clearSavedBtn" class="btn-xs">Clear Saved</button>
+          <button id="clearSavedBtn" class="btn-xs">Clear Library</button>
         </div>
       </div>
       <div class="hint" id="bpmMatchLegend">Load a track onto Tape 1 or Tape 2 to highlight compatible tracks within ±5 BPM.</div>
@@ -833,6 +834,7 @@
   let ytPlayer = null;
   let ytReady = false;
   let ytActiveVideoId = null;
+  let ytActivePlaylistId = null;
 
   function formatTime(sec) {
     if (!sec || !isFinite(sec) || sec < 0) return '0:00';
@@ -924,10 +926,23 @@
     }
   }
 
-  function extractYouTubeId(url) {
-    if (!url) return null;
-    const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
-    return match ? match[1] : null;
+  function parseYouTubeInput(rawUrl) {
+    if (!rawUrl) return null;
+    const trimmed = rawUrl.trim();
+    const vidMatch = trimmed.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
+    const videoId = vidMatch ? vidMatch[1] : null;
+
+    let playlistId = null;
+    try {
+      const parsed = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
+      playlistId = parsed.searchParams.get('list');
+    } catch {
+      const listMatch = trimmed.match(/[?&]list=([A-Za-z0-9_-]+)/);
+      if (listMatch) playlistId = listMatch[1];
+    }
+
+    if (!videoId && !playlistId) return null;
+    return { videoId, playlistId, rawUrl: trimmed };
   }
 
   /* =========================================================
@@ -1264,7 +1279,11 @@
       npGainNode.gain.value = parseFloat(document.getElementById('npVolumeSlider').value);
 
       tape1GainNode = audioCtx.createGain();
+      tape1GainNode.gain.value = parseFloat(document.getElementById('tape1Vol').value);
+
       tape2GainNode = audioCtx.createGain();
+      tape2GainNode.gain.value = parseFloat(document.getElementById('tape2Vol').value);
+
       xf1GainNode = audioCtx.createGain();
       xf2GainNode = audioCtx.createGain();
 
@@ -1354,7 +1373,14 @@
           width: '100%',
           playerVars: { playsinline: 1, rel: 0 },
           events: {
-            onReady: () => { ytReady = true; }
+            onReady: () => {
+              ytReady = true;
+              if (ytActivePlaylistId && ytPlayer.loadPlaylist) {
+                ytPlayer.loadPlaylist({ list: ytActivePlaylistId, listType: 'playlist' });
+              } else if (ytActiveVideoId && ytPlayer.loadVideoById) {
+                ytPlayer.loadVideoById(ytActiveVideoId);
+              }
+            }
           }
         });
       }
@@ -1370,21 +1396,36 @@
     document.body.appendChild(tag);
   }
 
-  function showYouTubeOnStage(videoId, title, autoPlay = true) {
+  function showYouTubeOnStage(track, autoPlay = true) {
     ensureYouTubeApiLoaded();
-    ytActiveVideoId = videoId;
+    ytActiveVideoId = track.ytId || null;
+    ytActivePlaylistId = track.ytPlaylistId || null;
     const wrap = document.getElementById('ytStageWrap');
     wrap.classList.add('active');
-    document.getElementById('stageNowPlaying').textContent = `YouTube: ${title}`;
-    document.getElementById('stageCaption').textContent = `Playing YouTube video (${videoId}) on Stage`;
-    if (ytReady && ytPlayer) {
-      if (autoPlay && ytPlayer.loadVideoById) ytPlayer.loadVideoById(videoId);
-      else if (ytPlayer.cueVideoById) ytPlayer.cueVideoById(videoId);
+
+    if (track.ytPlaylistId) {
+      document.getElementById('stageNowPlaying').textContent = `YouTube Playlist: ${track.title}`;
+      document.getElementById('stageCaption').textContent = `Playing YouTube playlist (${track.ytPlaylistId}) on Stage`;
+      if (ytReady && ytPlayer) {
+        if (autoPlay && ytPlayer.loadPlaylist) {
+          ytPlayer.loadPlaylist({ list: track.ytPlaylistId, listType: 'playlist' });
+        } else if (ytPlayer.cuePlaylist) {
+          ytPlayer.cuePlaylist({ list: track.ytPlaylistId, listType: 'playlist' });
+        }
+      }
+    } else if (track.ytId) {
+      document.getElementById('stageNowPlaying').textContent = `YouTube: ${track.title}`;
+      document.getElementById('stageCaption').textContent = `Playing YouTube video (${track.ytId}) on Stage`;
+      if (ytReady && ytPlayer) {
+        if (autoPlay && ytPlayer.loadVideoById) ytPlayer.loadVideoById(track.ytId);
+        else if (ytPlayer.cueVideoById) ytPlayer.cueVideoById(track.ytId);
+      }
     }
   }
 
   function hideYouTubeOnStage() {
     ytActiveVideoId = null;
+    ytActivePlaylistId = null;
     document.getElementById('ytStageWrap').classList.remove('active');
     if (ytReady && ytPlayer && ytPlayer.stopVideo) {
       try { ytPlayer.stopVideo(); } catch {}
@@ -1407,14 +1448,23 @@
     npTrack = track;
     document.getElementById('npTitle').textContent = track ? track.title : 'No track loaded yet';
     const bpmText = track && track.bpm ? ` • ${track.bpm.toFixed(1)} BPM` : '';
+    const savedTag = track && track.saved ? ' • Saved in Library' : '';
     document.getElementById('npSubtitle').textContent = track
       ? (track.kind === 'youtube'
-          ? `YouTube • ID: ${track.ytId}${bpmText}`
-          : `${track.sizeLabel || 'Local Audio'}${bpmText} ${track.streamOnly ? '• Streamed in session' : '• Saved'}`)
-      : 'Add a song (.mp3/.wav, including 3GB+ files) or paste a YouTube link below.';
+          ? (track.ytPlaylistId
+              ? `YouTube Playlist • ${track.ytPlaylistId}${bpmText}${savedTag}`
+              : `YouTube • ID: ${track.ytId}${bpmText}${savedTag}`)
+          : `${track.sizeLabel || 'Local Audio'}${bpmText} ${track.streamOnly ? '• Session stream' : '• Saved'}`)
+      : 'Import songs or paste a YouTube song/playlist link to listen in the Studio Deck first, then send chosen tracks to Tape 1 or Tape 2.';
     document.getElementById('npSourceBadge').textContent = track
-      ? (track.kind === 'youtube' ? 'YouTube' : 'Local Audio')
+      ? (track.ytPlaylistId ? 'YT Playlist' : (track.kind === 'youtube' ? 'YouTube' : 'Local Audio'))
       : 'Ready';
+
+    const saveBtn = document.getElementById('npSaveToLibBtn');
+    if (saveBtn) {
+      saveBtn.textContent = track?.saved ? '✓ Saved in Library' : 'Save to Library';
+      saveBtn.classList.toggle('active-mode', !!track?.saved);
+    }
 
     const artImg = document.getElementById('npArt');
     const ph = document.getElementById('npPlaceholderArt');
@@ -1445,7 +1495,7 @@
 
     if (track.kind === 'youtube') {
       npAudio.pause();
-      showYouTubeOnStage(track.ytId, track.title, autoPlay);
+      showYouTubeOnStage(track, autoPlay);
     } else {
       hideYouTubeOnStage();
       const srcUrl = await resolveAudioUrlForTrack(track);
@@ -1456,6 +1506,7 @@
         return;
       }
       npAudio.src = srcUrl;
+      npAudio.volume = parseFloat(document.getElementById('npVolumeSlider').value);
       npAudio.load();
       document.getElementById('stageNowPlaying').textContent = `Now Playing: ${track.title}`;
       document.getElementById('stageCaption').textContent = `Playing "${track.title}"`;
@@ -1467,669 +1518,3 @@
             npAnalyzingBpm = false;
             updateNowPlayingHeader(track);
           }
-        });
-      }
-    }
-  }
-
-  function npPlay() {
-    if (!studioPowerOn) return;
-    initWebAudio();
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    if (!npTrack && tracks.length) {
-      playTrackInNowPlaying(tracks[0].id, true);
-      return;
-    }
-    if (npTrack?.kind === 'youtube' && ytReady && ytPlayer) {
-      ytPlayer.playVideo();
-    } else if (npAudio.src) {
-      npAudio.play().catch(() => {});
-    }
-  }
-
-  function npPause() {
-    if (npTrack?.kind === 'youtube' && ytReady && ytPlayer) {
-      ytPlayer.pauseVideo();
-    } else if (npAudio.src) {
-      npAudio.pause();
-    }
-  }
-
-  function npStop() {
-    npAudio.pause();
-    npAudio.currentTime = 0;
-    document.getElementById('npSeekSlider').value = 0;
-    document.getElementById('npTimeCurrent').textContent = '0:00';
-    if (ytReady && ytPlayer && ytActiveVideoId) {
-      try { ytPlayer.stopVideo(); } catch {}
-    }
-  }
-
-  function stepTrack(direction = 1) {
-    if (!tracks.length) return;
-    if (npShuffle && tracks.length > 1) {
-      let randIdx = Math.floor(Math.random() * tracks.length);
-      if (npTrack && tracks[randIdx].id === npTrack.id) {
-        randIdx = (randIdx + 1) % tracks.length;
-      }
-      playTrackInNowPlaying(tracks[randIdx].id, true);
-      return;
-    }
-    const currIdx = npTrack ? tracks.findIndex(t => t.id === npTrack.id) : -1;
-    let nextIdx = currIdx + direction;
-    if (nextIdx < 0) nextIdx = tracks.length - 1;
-    if (nextIdx >= tracks.length) nextIdx = 0;
-    playTrackInNowPlaying(tracks[nextIdx].id, true);
-  }
-
-  async function loadTrackToDeck(trackId, deckNum) {
-    if (!studioPowerOn) return;
-    const track = tracks.find(t => t.id === trackId);
-    if (!track) return;
-    initWebAudio();
-    if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
-
-    activeDeck = deckNum;
-    document.getElementById('activeDeckLabel').textContent = `Active Focus: Tape ${deckNum}`;
-
-    const st = deckState[deckNum];
-    st.trackId = track.id;
-    st.baseBpm = typeof track.bpm === 'number' ? track.bpm : null;
-    st.tapTimes = [];
-    st.analyzing = track.kind === 'audio' && !st.baseBpm;
-    updateDeckBpmUI(deckNum);
-
-    if (track.photo) setStagePhoto(track.photo, track.title);
-
-    if (track.kind === 'youtube') {
-      showYouTubeOnStage(track.ytId, track.title, true);
-      document.getElementById(`tape${deckNum}Title`).textContent = `${track.title} (YT)`;
-    } else {
-      hideYouTubeOnStage();
-      const srcUrl = await resolveAudioUrlForTrack(track);
-      if (!srcUrl) {
-        st.analyzing = false;
-        updateDeckBpmUI(deckNum);
-        alert('This file is only available for the current session or wasn\'t saved in storage. Tap "Import Songs" to re-select it from Files.');
-        return;
-      }
-      const audioEl = document.getElementById(`audio${deckNum}`);
-      audioEl.src = srcUrl;
-      audioEl.playbackRate = st.rate;
-      audioEl.load();
-      document.getElementById(`tape${deckNum}Title`).textContent = track.title;
-      document.getElementById('stageNowPlaying').textContent = `Tape ${deckNum}: ${track.title}`;
-      document.getElementById('stageCaption').textContent = `Loaded "${track.title}" on Tape ${deckNum}`;
-      await audioEl.play().catch(() => {});
-
-      if (!st.baseBpm) {
-        const detected = await detectTrackBPM(track);
-        if (deckState[deckNum].trackId === track.id) {
-          deckState[deckNum].baseBpm = detected;
-          deckState[deckNum].analyzing = false;
-          updateDeckBpmUI(deckNum);
-        }
-      }
-    }
-
-    syncLyricsForTrack(track.title, track.lyrics || '');
-  }
-
-  function toggleDeckPlay(deckNum) {
-    if (!studioPowerOn) return;
-    initWebAudio();
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    activeDeck = deckNum;
-    document.getElementById('activeDeckLabel').textContent = `Active Focus: Tape ${deckNum}`;
-
-    const audioEl = document.getElementById(`audio${deckNum}`);
-    if (audioEl.src) {
-      if (audioEl.paused) audioEl.play().catch(() => {});
-      else audioEl.pause();
-    } else if (ytActiveVideoId && ytReady && ytPlayer) {
-      const state = ytPlayer.getPlayerState();
-      if (state === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
-      else ytPlayer.playVideo();
-    }
-    updateBpmSyncBanner();
-    renderLibrary();
-  }
-
-  function runAutoTransition(targetDeck) {
-    const durationSec = Math.max(1, parseFloat(document.getElementById('transitionSec').value) || 4);
-    const slider = document.getElementById('crossfader');
-    const startVal = parseFloat(slider.value);
-    const endVal = targetDeck === 2 ? 1 : 0;
-
-    const otherAudio = document.getElementById(`audio${targetDeck}`);
-    if (otherAudio.src && otherAudio.paused) {
-      otherAudio.play().catch(() => {});
-    }
-
-    const startTime = performance.now();
-    function step(now) {
-      const progress = Math.min(1, (now - startTime) / (durationSec * 1000));
-      slider.value = (startVal + (endVal - startVal) * progress).toFixed(3);
-      applyCrossfader();
-      if (progress < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
-
-  function syncLyricsForTrack(title, savedLyrics) {
-    document.getElementById('lyricsQueryInput').value = title;
-    const encoded = encodeURIComponent(title);
-    document.getElementById('geniusDirectLink').href = `https://genius.com/search?q=${encoded}`;
-    document.getElementById('lyricsEditorInput').value = savedLyrics;
-    if (savedLyrics) {
-      document.getElementById('lyricsBox').textContent = savedLyrics;
-    } else {
-      document.getElementById('lyricsBox').textContent =
-        `Ready to search Genius.com for "${title}". Click "Find on Genius" to fetch matching Genius song links or open Genius.com directly.`;
-    }
-    activeStageTrack = title;
-  }
-
-  async function searchGenius() {
-    const q = document.getElementById('lyricsQueryInput').value.trim();
-    if (!q) return;
-    document.getElementById('geniusDirectLink').href = `https://genius.com/search?q=${encodeURIComponent(q)}`;
-    const token = document.getElementById('geniusTokenInput').value.trim();
-    const resultsEl = document.getElementById('geniusResults');
-
-    if (!token) {
-      resultsEl.innerHTML =
-        `Search prepared for <strong>${q}</strong>. Click <a href="https://genius.com/search?q=${encodeURIComponent(q)}" target="_blank" rel="noopener" style="color:var(--accent)">Genius.com Search</a> or add a Genius API token above for instant song matches.`;
-      return;
-    }
-
-    resultsEl.textContent = 'Searching Genius API...';
-    try {
-      const res = await fetch(`https://api.genius.com/search?q=${encodeURIComponent(q)}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const data = await res.json();
-      const hits = (data?.response?.hits || []).slice(0, 4);
-      if (!hits.length) {
-        resultsEl.textContent = 'No Genius matches found.';
-        return;
-      }
-      resultsEl.innerHTML = hits.map(h => {
-        const s = h.result;
-        return `<div style="margin-top:0.3rem;">• <a href="${s.url}" target="_blank" rel="noopener" style="color:var(--accent)">${s.full_title}</a></div>`;
-      }).join('');
-    } catch {
-      resultsEl.textContent = 'Could not reach Genius API from browser (check token or open Genius.com directly).';
-    }
-  }
-
-  function renderLibrary() {
-    const list = document.getElementById('trackList');
-    if (!list) return;
-    if (!tracks.length) {
-      list.innerHTML = '<p class="hint">No tracks saved yet. Import .mp3/.wav files or paste a YouTube link above.</p>';
-      return;
-    }
-
-    const ref = getReferenceBpm();
-    const visibleTracks = filterBpmMatchesOnly && ref
-      ? tracks.filter(t => typeof t.bpm === 'number' && Math.abs(t.bpm - ref.bpm) <= 5)
-      : tracks;
-
-    if (!visibleTracks.length) {
-      list.innerHTML = `<p class="hint">No tracks within ±5.0 BPM of ${ref.bpm.toFixed(1)} BPM. Toggle "±5 BPM Match" off to see all tracks.</p>`;
-      return;
-    }
-
-    list.innerHTML = '';
-    visibleTracks.forEach(track => {
-      const hasBpm = typeof track.bpm === 'number' && track.bpm > 0;
-      const isMatch = ref && hasBpm && Math.abs(track.bpm - ref.bpm) <= 5;
-
-      const div = document.createElement('div');
-      div.className = `track-item${isMatch ? ' bpm-match' : ''}`;
-      const thumb = track.photo
-        ? `<img class="track-thumb" src="${track.photo}" alt="" />`
-        : `<div class="track-thumb"></div>`;
-      const subText = track.kind === 'youtube'
-        ? `ID: ${track.ytId}`
-        : `${track.sizeLabel || 'Audio'} • ${track.streamOnly ? 'Session stream' : 'Saved'}`;
-      const bpmBadge = hasBpm
-        ? `<span class="badge badge-bpm">${track.bpm.toFixed(1)} BPM</span>`
-        : '';
-      const matchBadge = isMatch
-        ? `<span class="badge badge-match">±5 Match</span>`
-        : '';
-
-      div.innerHTML = `
-        <div class="track-meta">
-          ${thumb}
-          <div>
-            <div><strong>${track.title}</strong> <span class="badge">${track.kind === 'youtube' ? 'YouTube' : 'Audio'}</span> ${bpmBadge} ${matchBadge}</div>
-            <div class="hint">${subText}</div>
-          </div>
-        </div>
-        <div class="row">
-          <button data-np="${track.id}" class="btn-primary">▶ Now Playing</button>
-          <button data-load1="${track.id}" class="btn-tape1">→ Tape 1</button>
-          <button data-load2="${track.id}" class="btn-tape2">→ Tape 2</button>
-          <button data-del="${track.id}">✕</button>
-        </div>
-      `;
-      list.appendChild(div);
-    });
-
-    list.querySelectorAll('[data-np]').forEach(b => b.addEventListener('click', () => playTrackInNowPlaying(b.dataset.np, true)));
-    list.querySelectorAll('[data-load1]').forEach(b => b.addEventListener('click', () => loadTrackToDeck(b.dataset.load1, 1)));
-    list.querySelectorAll('[data-load2]').forEach(b => b.addEventListener('click', () => loadTrackToDeck(b.dataset.load2, 2)));
-    list.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
-      const entry = sessionFileUrls.get(b.dataset.del);
-      if (entry?.url) URL.revokeObjectURL(entry.url);
-      sessionFileUrls.delete(b.dataset.del);
-      tracks = tracks.filter(t => t.id !== b.dataset.del);
-      persistMetadata();
-      renderLibrary();
-    }));
-  }
-
-  function startVisualizerLoop() {
-    const canvas = document.getElementById('stageCanvas');
-    if (!canvas || !canvas.getContext) return;
-    const ctx = canvas.getContext('2d');
-    const freqData = new Uint8Array(128);
-    const timeData = new Uint8Array(128);
-
-    function frame() {
-      requestAnimationFrame(frame);
-      const mode = document.getElementById('visModeSelect').value;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const audio1 = document.getElementById('audio1');
-      const audio2 = document.getElementById('audio2');
-      const a1Play = studioPowerOn && !audio1.paused && audio1.src;
-      const a2Play = studioPowerOn && !audio2.paused && audio2.src;
-      const npPlayActive = studioPowerOn && !npAudio.paused && npAudio.src;
-
-      document.getElementById('reel1A').classList.toggle('spinning', a1Play || (studioPowerOn && activeDeck === 1 && !!ytActiveVideoId));
-      document.getElementById('reel1B').classList.toggle('spinning', a1Play || (studioPowerOn && activeDeck === 1 && !!ytActiveVideoId));
-      document.getElementById('reel2A').classList.toggle('spinning', a2Play || (studioPowerOn && activeDeck === 2 && !!ytActiveVideoId));
-      document.getElementById('reel2B').classList.toggle('spinning', a2Play || (studioPowerOn && activeDeck === 2 && !!ytActiveVideoId));
-
-      if (audio1.duration) {
-        document.getElementById('tape1Time').textContent = `${formatTime(audio1.currentTime)} / ${formatTime(audio1.duration)}`;
-      }
-      if (audio2.duration) {
-        document.getElementById('tape2Time').textContent = `${formatTime(audio2.currentTime)} / ${formatTime(audio2.duration)}`;
-      }
-      if (npAudio.duration) {
-        document.getElementById('npTimeCurrent').textContent = formatTime(npAudio.currentTime);
-        document.getElementById('npTimeTotal').textContent = formatTime(npAudio.duration);
-        document.getElementById('npSeekSlider').value = (npAudio.currentTime / npAudio.duration) * 100;
-      }
-
-      if (!studioPowerOn || mode === 'off') return;
-
-      const localPlaying = a1Play || a2Play || npPlayActive;
-
-      if (localPlaying && analyser) {
-        analyser.getByteFrequencyData(freqData);
-        analyser.getByteTimeDomainData(timeData);
-      } else {
-        const t = performance.now() * 0.004;
-        const boost = eqGains.reduce((a, b) => a + b, 0) * 3;
-        for (let i = 0; i < 128; i++) {
-          const wave = Math.sin(t + i * 0.18) * 0.5 + 0.5;
-          freqData[i] = ytActiveVideoId ? Math.min(255, Math.max(15, wave * 165 + boost)) : 12;
-          timeData[i] = 128 + (ytActiveVideoId ? Math.sin(t * 1.5 + i * 0.2) * 38 : 0);
-        }
-      }
-
-      if (mode === 'bars') {
-        const barW = canvas.width / 64;
-        for (let i = 0; i < 64; i++) {
-          const h = (freqData[i] / 255) * (canvas.height - 8);
-          ctx.fillStyle = i % 2 === 0 ? 'rgba(56, 189, 248, 0.85)' : 'rgba(168, 85, 247, 0.85)';
-          ctx.fillRect(i * barW + 1, canvas.height - h, barW - 2, h);
-        }
-      } else if (mode === 'wave') {
-        ctx.beginPath();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = '#38bdf8';
-        for (let i = 0; i < 128; i++) {
-          const x = (i / 127) * canvas.width;
-          const y = (timeData[i] / 255) * canvas.height;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-    }
-    frame();
-  }
-
-  function bindAllEvents() {
-    const audioFileInput = document.getElementById('audioFileInput');
-    document.getElementById('importSongsBtn').addEventListener('click', () => {
-      initWebAudio();
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-      audioFileInput.click();
-    });
-
-    const newTrackPhotoInput = document.getElementById('newTrackPhotoInput');
-    document.getElementById('pickTrackPhotoBtn').addEventListener('click', () => newTrackPhotoInput.click());
-
-    const stagePhotoInput = document.getElementById('stagePhotoInput');
-    document.getElementById('pickStagePhotoBtn').addEventListener('click', () => stagePhotoInput.click());
-
-    audioFileInput.addEventListener('change', async e => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-
-      document.getElementById('importStatusBanner').textContent = `Loading ${files.length} file(s)...`;
-      let firstNewId = null;
-      const newlyAdded = [];
-
-      for (const file of files) {
-        const id = `aud_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-        if (!firstNewId) firstNewId = id;
-
-        const streamUrl = URL.createObjectURL(file);
-        sessionFileUrls.set(id, { url: streamUrl, file });
-
-        let streamOnly = true;
-        if (file.size <= MAX_PERSIST_BYTES) {
-          try {
-            await saveAudioBlob(id, file);
-            streamOnly = false;
-          } catch {
-            streamOnly = true;
-          }
-        }
-
-        const cleanName = file.name.replace(/\.[^/.]+$/, '');
-        const trackObj = {
-          id,
-          kind: 'audio',
-          title: cleanName,
-          sizeLabel: formatSize(file.size),
-          streamOnly,
-          bpm: null,
-          photo: pendingNewPhotoData || currentStagePhotoData || null,
-          lyrics: ''
-        };
-        tracks.unshift(trackObj);
-        newlyAdded.push(trackObj);
-      }
-
-      persistMetadata();
-      renderLibrary();
-      pendingNewPhotoData = null;
-      document.getElementById('newTrackPhotoStatus').textContent = 'No cover photo selected yet.';
-      document.getElementById('importStatusBanner').textContent =
-        '3GB+ local files stream directly in-session; files under 25MB also save in browser storage.';
-      e.target.value = '';
-
-      if (firstNewId) await playTrackInNowPlaying(firstNewId, true);
-
-      for (const tr of newlyAdded) {
-        await detectTrackBPM(tr);
-      }
-    });
-
-    document.getElementById('studioPowerSwitch').addEventListener('change', e => {
-      studioPowerOn = e.target.checked;
-      document.body.classList.toggle('studio-off', !studioPowerOn);
-      document.getElementById('powerStatusLabel').textContent = studioPowerOn ? 'Studio: ON' : 'Studio: OFF';
-
-      if (!studioPowerOn) {
-        npStop();
-        document.getElementById('audio1').pause();
-        document.getElementById('audio2').pause();
-        if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
-      } else {
-        if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(1, audioCtx.currentTime, 0.04);
-      }
-    });
-
-    document.getElementById('npPlayBtn').addEventListener('click', npPlay);
-    document.getElementById('npPauseBtn').addEventListener('click', npPause);
-    document.getElementById('npStopBtn').addEventListener('click', npStop);
-    document.getElementById('npPrevBtn').addEventListener('click', () => stepTrack(-1));
-    document.getElementById('npNextBtn').addEventListener('click', () => stepTrack(1));
-    document.getElementById('npDetectBpmBtn').addEventListener('click', triggerNowPlayingDetectBpm);
-    document.getElementById('npTapBpmBtn').addEventListener('click', handleNowPlayingTapBpm);
-
-    document.getElementById('npShuffleBtn').addEventListener('click', e => {
-      npShuffle = !npShuffle;
-      e.target.textContent = `🔀 Shuffle: ${npShuffle ? 'On' : 'Off'}`;
-      e.target.classList.toggle('active-mode', npShuffle);
-    });
-
-    document.getElementById('npRepeatBtn').addEventListener('click', e => {
-      npRepeatMode = (npRepeatMode + 1) % 3;
-      const labels = ['Repeat: Off', 'Repeat: All', 'Repeat: One'];
-      e.target.textContent = `🔁 ${labels[npRepeatMode]}`;
-      e.target.classList.toggle('active-mode', npRepeatMode > 0);
-      npAudio.loop = (npRepeatMode === 2);
-    });
-
-    npAudio.addEventListener('ended', () => {
-      if (npRepeatMode === 2) return;
-      if (npRepeatMode === 1 || tracks.length > 1) stepTrack(1);
-    });
-
-    document.getElementById('npSeekSlider').addEventListener('input', e => {
-      if (npAudio.duration) {
-        npAudio.currentTime = (parseFloat(e.target.value) / 100) * npAudio.duration;
-      }
-    });
-
-    document.getElementById('npVolumeSlider').addEventListener('input', e => {
-      const v = parseFloat(e.target.value);
-      npAudio.volume = v;
-      if (npGainNode && audioCtx) npGainNode.gain.setTargetAtTime(v, audioCtx.currentTime, 0.04);
-    });
-
-    document.getElementById('npToTape1Btn').addEventListener('click', () => {
-      if (npTrack) loadTrackToDeck(npTrack.id, 1);
-    });
-    document.getElementById('npToTape2Btn').addEventListener('click', () => {
-      if (npTrack) loadTrackToDeck(npTrack.id, 2);
-    });
-
-    function createYouTubeTrackFromInput() {
-      const titleInput = document.getElementById('trackTitleInput');
-      const ytInput = document.getElementById('ytUrlInput');
-      const ytId = extractYouTubeId(ytInput.value.trim());
-
-      if (!ytId) {
-        alert('Paste a valid YouTube URL here, or tap "Import Songs" in the top bar for local audio files.');
-        return null;
-      }
-
-      const title = titleInput.value.trim() || `YouTube Track (${ytId})`;
-      const track = {
-        id: `yt_${Date.now()}`,
-        kind: 'youtube',
-        title,
-        ytId,
-        bpm: null,
-        photo: pendingNewPhotoData || currentStagePhotoData || null,
-        lyrics: ''
-      };
-
-      tracks.unshift(track);
-      persistMetadata();
-      renderLibrary();
-
-      titleInput.value = '';
-      ytInput.value = '';
-      pendingNewPhotoData = null;
-      document.getElementById('newTrackPhotoStatus').textContent = 'No cover photo selected yet.';
-      return track;
-    }
-
-    document.getElementById('addTrackBtn').addEventListener('click', () => {
-      const track = createYouTubeTrackFromInput();
-      if (track) playTrackInNowPlaying(track.id, true);
-    });
-
-    document.getElementById('addToDeck1Btn').addEventListener('click', () => {
-      const track = createYouTubeTrackFromInput();
-      if (track) loadTrackToDeck(track.id, 1);
-    });
-
-    document.getElementById('addToDeck2Btn').addEventListener('click', () => {
-      const track = createYouTubeTrackFromInput();
-      if (track) loadTrackToDeck(track.id, 2);
-    });
-
-    newTrackPhotoInput.addEventListener('change', e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        pendingNewPhotoData = reader.result;
-        document.getElementById('newTrackPhotoStatus').textContent = `Photo ready: ${file.name}`;
-        setStagePhoto(pendingNewPhotoData, file.name);
-      };
-      reader.readAsDataURL(file);
-      e.target.value = '';
-    });
-
-    stagePhotoInput.addEventListener('change', e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => setStagePhoto(reader.result, file.name);
-      reader.readAsDataURL(file);
-      e.target.value = '';
-    });
-
-    document.getElementById('toggleStagePhotoBtn').addEventListener('click', () => {
-      document.getElementById('stagePhoto').classList.toggle('visible');
-    });
-
-    function toggleStageFullscreen() {
-      const el = document.getElementById('stageContainer');
-      if (!document.fullscreenElement) {
-        el.requestFullscreen?.().catch(() => {});
-      } else {
-        document.exitFullscreen?.().catch(() => {});
-      }
-    }
-    document.getElementById('fullscreenStageBtn').addEventListener('click', toggleStageFullscreen);
-    document.getElementById('stageFsQuickBtn').addEventListener('click', toggleStageFullscreen);
-
-    document.getElementById('tape1PlayBtn').addEventListener('click', () => toggleDeckPlay(1));
-    document.getElementById('tape2PlayBtn').addEventListener('click', () => toggleDeckPlay(2));
-    document.getElementById('tape1CueBtn').addEventListener('click', () => { document.getElementById('audio1').currentTime = 0; });
-    document.getElementById('tape2CueBtn').addEventListener('click', () => { document.getElementById('audio2').currentTime = 0; });
-
-    document.getElementById('tape1TapBpmBtn').addEventListener('click', () => handleTapBpm(1));
-    document.getElementById('tape2TapBpmBtn').addEventListener('click', () => handleTapBpm(2));
-
-    document.getElementById('tape1Rate').addEventListener('input', e => {
-      const rate = parseFloat(e.target.value);
-      deckState[1].rate = rate;
-      document.getElementById('audio1').playbackRate = rate;
-      updateDeckBpmUI(1);
-    });
-
-    document.getElementById('tape2Rate').addEventListener('input', e => {
-      const rate = parseFloat(e.target.value);
-      deckState[2].rate = rate;
-      document.getElementById('audio2').playbackRate = rate;
-      updateDeckBpmUI(2);
-    });
-
-    document.getElementById('tape1RateResetBtn').addEventListener('click', () => {
-      deckState[1].rate = 1;
-      document.getElementById('tape1Rate').value = 1;
-      document.getElementById('audio1').playbackRate = 1;
-      updateDeckBpmUI(1);
-    });
-
-    document.getElementById('tape2RateResetBtn').addEventListener('click', () => {
-      deckState[2].rate = 1;
-      document.getElementById('tape2Rate').value = 1;
-      document.getElementById('audio2').playbackRate = 1;
-      updateDeckBpmUI(2);
-    });
-
-    document.getElementById('bpmFilterToggleBtn').addEventListener('click', e => {
-      filterBpmMatchesOnly = !filterBpmMatchesOnly;
-      e.target.textContent = `±5 BPM Match: ${filterBpmMatchesOnly ? 'On' : 'Off'}`;
-      e.target.classList.toggle('active-mode', filterBpmMatchesOnly);
-      renderLibrary();
-    });
-
-    document.getElementById('tape1StageBtn').addEventListener('click', () => {
-      const t = document.getElementById('tape1Title').textContent;
-      document.getElementById('stageNowPlaying').textContent = `Tape 1: ${t}`;
-      document.getElementById('stageCaption').textContent = `Spotlight on Tape 1 — ${t}`;
-    });
-    document.getElementById('tape2StageBtn').addEventListener('click', () => {
-      const t = document.getElementById('tape2Title').textContent;
-      document.getElementById('stageNowPlaying').textContent = `Tape 2: ${t}`;
-      document.getElementById('stageCaption').textContent = `Spotlight on Tape 2 — ${t}`;
-    });
-
-    document.getElementById('tape1Vol').addEventListener('input', e => {
-      const v = parseFloat(e.target.value);
-      document.getElementById('audio1').volume = v;
-      if (tape1GainNode && audioCtx) tape1GainNode.gain.setTargetAtTime(v, audioCtx.currentTime, 0.04);
-    });
-    document.getElementById('tape2Vol').addEventListener('input', e => {
-      const v = parseFloat(e.target.value);
-      document.getElementById('audio2').volume = v;
-      if (tape2GainNode && audioCtx) tape2GainNode.gain.setTargetAtTime(v, audioCtx.currentTime, 0.04);
-    });
-
-    document.getElementById('crossfader').addEventListener('input', applyCrossfader);
-    document.getElementById('transTo2Btn').addEventListener('click', () => runAutoTransition(2));
-    document.getElementById('transTo1Btn').addEventListener('click', () => runAutoTransition(1));
-
-    document.getElementById('eqResetBtn').addEventListener('click', () => setEQPreset([0, 0, 0, 0, 0]));
-    document.getElementById('eqBassBtn').addEventListener('click', () => setEQPreset([7, 4, 0, 1, 2]));
-
-    document.getElementById('searchGeniusBtn').addEventListener('click', searchGenius);
-    document.getElementById('saveLyricsBtn').addEventListener('click', () => {
-      const text = document.getElementById('lyricsEditorInput').value;
-      document.getElementById('lyricsBox').textContent = text || 'No lyrics saved.';
-      if (activeStageTrack) {
-        const found = tracks.find(t => t.title === activeStageTrack);
-        if (found) {
-          found.lyrics = text;
-          persistMetadata();
-        }
-      }
-    });
-
-    document.getElementById('clearSavedBtn').addEventListener('click', () => {
-      if (!confirm('Remove saved track entries from TuneScape?')) return;
-      sessionFileUrls.forEach(entry => { if (entry?.url) URL.revokeObjectURL(entry.url); });
-      sessionFileUrls.clear();
-      tracks = [];
-      persistMetadata();
-      renderLibrary();
-    });
-  }
-
-  window.addEventListener('DOMContentLoaded', () => {
-    try {
-      loadMetadata();
-      renderEQ();
-      renderLibrary();
-      bindAllEvents();
-      startVisualizerLoop();
-      const badge = document.getElementById('npSourceBadge');
-      if (badge) badge.textContent = 'Ready';
-    } catch (err) {
-      const banner = document.getElementById('importStatusBanner');
-      if (banner) banner.textContent = `Startup notice: ${err.message || err}`;
-    }
-  });
-</script>
-</body>
-</html>
