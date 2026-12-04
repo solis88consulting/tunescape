@@ -459,7 +459,7 @@
       </div>
       <label class="btn-label btn-primary">
         Import Songs (.mp3, .wav)
-        <input type="file" id="audioFileInput" accept=".mp3,.wav,audio/mpeg,audio/wav" multiple hidden />
+        <input type="file" id="audioFileInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg" multiple hidden />
       </label>
       <a class="btn-label" href="https://solis88consulting.github.io/">Portfolio</a>
     </div>
@@ -607,7 +607,7 @@
           <span class="hint">Tape 1 Gain:</span>
           <input type="range" id="tape1Vol" min="0" max="1" step="0.01" value="0.85" class="grow" />
         </div>
-        <audio id="audio1" crossorigin="anonymous"></audio>
+        <audio id="audio1" playsinline webkit-playsinline crossorigin="anonymous"></audio>
       </div>
 
       <!-- Tape 2 -->
@@ -630,7 +630,7 @@
           <span class="hint">Tape 2 Gain:</span>
           <input type="range" id="tape2Vol" min="0" max="1" step="0.01" value="0.85" class="grow" />
         </div>
-        <audio id="audio2" crossorigin="anonymous"></audio>
+        <audio id="audio2" playsinline webkit-playsinline crossorigin="anonymous"></audio>
       </div>
     </div>
 
@@ -698,6 +698,7 @@
   let npShuffle = false;
   let npRepeatMode = 0; // 0 = off, 1 = all, 2 = one
   const npAudio = new Audio();
+  npAudio.playsInline = true;
   npAudio.crossOrigin = 'anonymous';
 
   // Web Audio setup for local audio + EQ + Visualizer
@@ -747,6 +748,21 @@
       const req = tx.objectStore(DB_STORE).get(id);
       req.onsuccess = () => resolve(req.result || null);
       req.onerror = () => reject(req.error);
+    });
+  }
+
+  // Materializes a File picked on iOS Files/iCloud Drive into a standalone Blob so iCloud/Safari can't stall reads
+  async function readFileAsReliableBlob(file) {
+    const mimeType = file.type || (/\.wav$/i.test(file.name) ? 'audio/wav' : 'audio/mpeg');
+    if (typeof file.arrayBuffer === 'function') {
+      const buf = await file.arrayBuffer();
+      return new Blob([buf], { type: mimeType });
+    }
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(new Blob([reader.result], { type: mimeType }));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(file);
     });
   }
 
@@ -964,7 +980,9 @@
         alert('Audio file data was not found in browser storage. Please re-import the .mp3 or .wav file.');
         return;
       }
+      if (npAudio.src && npAudio.src.startsWith('blob:')) URL.revokeObjectURL(npAudio.src);
       npAudio.src = URL.createObjectURL(blob);
+      npAudio.load();
       document.getElementById('stageNowPlaying').textContent = `Now Playing: ${track.title}`;
       document.getElementById('stageCaption').textContent = `Playing "${track.title}"`;
       if (autoPlay) await npAudio.play().catch(() => {});
@@ -1044,7 +1062,9 @@
         return;
       }
       const audioEl = document.getElementById(`audio${deckNum}`);
+      if (audioEl.src && audioEl.src.startsWith('blob:')) URL.revokeObjectURL(audioEl.src);
       audioEl.src = URL.createObjectURL(blob);
+      audioEl.load();
       document.getElementById(`tape${deckNum}Title`).textContent = track.title;
       document.getElementById('stageNowPlaying').textContent = `Tape ${deckNum}: ${track.title}`;
       document.getElementById('stageCaption').textContent = `Loaded "${track.title}" on Tape ${deckNum}`;
@@ -1303,7 +1323,6 @@
     if (npGainNode && audioCtx) npGainNode.gain.setTargetAtTime(v, audioCtx.currentTime, 0.04);
   });
 
-  // Send current Now Playing track to DJ Deck (Tape 1 or Tape 2)
   document.getElementById('npToTape1Btn').addEventListener('click', () => {
     if (npTrack) loadTrackToDeck(npTrack.id, 1);
   });
@@ -1311,7 +1330,6 @@
     if (npTrack) loadTrackToDeck(npTrack.id, 2);
   });
 
-  // Add YouTube / Photo / Send directly to DJ Deck
   function createYouTubeTrackFromInput() {
     const titleInput = document.getElementById('trackTitleInput');
     const ytInput = document.getElementById('ytUrlInput');
@@ -1368,6 +1386,7 @@
       setStagePhoto(pendingNewPhotoData, file.name);
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   });
 
   document.getElementById('stagePhotoInput').addEventListener('change', e => {
@@ -1376,6 +1395,7 @@
     const reader = new FileReader();
     reader.onload = () => setStagePhoto(reader.result, file.name);
     reader.readAsDataURL(file);
+    e.target.value = '';
   });
 
   document.getElementById('toggleStagePhotoBtn').addEventListener('click', () => {
@@ -1397,26 +1417,37 @@
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
 
+    initWebAudio();
+    if (audioCtx && audioCtx.state === 'suspended') {
+      await audioCtx.resume().catch(() => {});
+    }
+
     let firstNewId = null;
     for (const file of files) {
-      const id = `aud_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      if (!firstNewId) firstNewId = id;
-      await saveAudioBlob(id, file);
-      const cleanName = file.name.replace(/\.(mp3|wav)$/i, '');
-      tracks.unshift({
-        id,
-        kind: 'audio',
-        title: cleanName,
-        photo: pendingNewPhotoData || currentStagePhotoData || null,
-        lyrics: ''
-      });
+      try {
+        const reliableBlob = await readFileAsReliableBlob(file);
+        const id = `aud_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        if (!firstNewId) firstNewId = id;
+        await saveAudioBlob(id, reliableBlob);
+        const cleanName = file.name.replace(/\.[^/.]+$/, '');
+        tracks.unshift({
+          id,
+          kind: 'audio',
+          title: cleanName,
+          photo: pendingNewPhotoData || currentStagePhotoData || null,
+          lyrics: ''
+        });
+      } catch {
+        alert(`Could not read "${file.name}" from Files. If it is in iCloud Drive, make sure it is downloaded locally and try again.`);
+      }
     }
 
     persistMetadata();
     renderLibrary();
     pendingNewPhotoData = null;
     document.getElementById('newTrackPhotoStatus').textContent = 'No cover photo selected yet.';
-    if (firstNewId) playTrackInNowPlaying(firstNewId, true);
+    e.target.value = '';
+    if (firstNewId) await playTrackInNowPlaying(firstNewId, true);
   });
 
   document.getElementById('tape1PlayBtn').addEventListener('click', () => toggleDeckPlay(1));
