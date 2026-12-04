@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tunescape — Interactive Web Audio Synthesizer & Soundscape Studio</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --green: #34d399;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+    header {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #0b0f17;
+      font-size: 16px;
+    }
+    h1 { font-size: 1.35rem; letter-spacing: -0.02em; }
+    .subtitle { font-size: 0.85rem; color: var(--muted); }
+    .back-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.88rem;
+      padding: 8px 14px;
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      background: rgba(18, 24, 38, 0.8);
+    }
+    .back-link:hover { border-color: var(--accent); }
+    main {
+      width: 100%;
+      max-width: 960px;
+      display: grid;
+      gap: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--panel-border);
+      background: #1e293b;
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #09111e;
+      border-color: var(--accent);
+    }
+    button.primary.active {
+      background: var(--green);
+      border-color: var(--green);
+    }
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .control-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .control-item span {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text);
+      font-weight: 500;
+    }
+    input[type="range"], select {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    select {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+    canvas {
+      width: 100%;
+      height: 150px;
+      background: #070b12;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      display: block;
+    }
+    .grid-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .sequencer {
+      display: grid;
+      grid-template-columns: 76px repeat(8, 1fr);
+      gap: 8px;
+      align-items: center;
+    }
+    .note-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .step {
+      aspect-ratio: 1 / 0.85;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: #0f172a;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+    .step.on {
+      background: var(--accent);
+      border-color: #7dd3fc;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .step.playing {
+      outline: 2px solid var(--green);
+      transform: scale(1.05);
+    }
+    footer {
+      margin-top: 24px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">TS</div>
+      <div>
+        <h1>Tunescape</h1>
+        <div class="subtitle">Generative Web Audio Sequencer &amp; Ambient Soundscape Engine</div>
+      </div>
+    </div>
+    <a class="back-link" href="https://solis88consulting.github.io/">← Solis 88 Portfolio</a>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="controls-row">
+        <div class="btn-group">
+          <button id="playBtn" class="primary">▶ Start Engine</button>
+          <button id="presetBtn">Ambient Chord Preset</button>
+          <button id="clearBtn">Clear Grid</button>
+        </div>
+        <div style="font-size: 0.85rem; color: var(--muted);">
+          Status: <strong id="statusText" style="color: var(--text);">Standby</strong>
+        </div>
+      </div>
+
+      <div class="sliders">
+        <label class="control-item">
+          <span>Tempo <strong id="bpmVal">110 BPM</strong></span>
+          <input id="bpm" type="range" min="60" max="170" value="110" />
+        </label>
+        <label class="control-item">
+          <span>Filter Cutoff <strong id="filterVal">1800 Hz</strong></span>
+          <input id="filter" type="range" min="200" max="5000" value="1800" />
+        </label>
+        <label class="control-item">
+          <span>Warmth / Drone <strong id="droneVal">25%</strong></span>
+          <input id="drone" type="range" min="0" max="80" value="25" />
+        </label>
+        <label class="control-item">
+          <span>Oscillator Wave</span>
+          <select id="wave">
+            <option value="triangle" selected>Triangle (Warm)</option>
+            <option value="sine">Sine (Pure)</option>
+            <option value="sawtooth">Sawtooth (Rich)</option>
+            <option value="square">Square (Retro)</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="grid-label">
+        <span>Real-Time Waveform &amp; Spectrum Scope</span>
+        <span>Web Audio API</span>
+      </div>
+      <canvas id="scope" width="900" height="150"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="grid-label">
+        <span>8-Step Pentatonic Pattern Matrix</span>
+        <span>Click cells to toggle notes</span>
+      </div>
+      <div id="sequencer" class="sequencer"></div>
+    </section>
+  </main>
+
+  <footer>
+    Built by Thomas Anthony White • Solis 88 Consulting
+  </footer>
+
+  <script>
+    const notes = [
+      { name: "C5", freq: 523.25 },
+      { name: "A4", freq: 440.00 },
+      { name: "G4", freq: 392.00 },
+      { name: "E4", freq: 329.63 },
+      { name: "D4", freq: 293.66 },
+      { name: "C4", freq: 261.63 }
+    ];
+    const stepsCount = 8;
+    const grid = Array.from({ length: notes.length }, () => Array(stepsCount).fill(false));
+
+    let audioCtx = null;
+    let analyser = null;
+    let masterGain = null;
+    let filterNode = null;
+    let droneOsc = null;
+    let droneGain = null;
+    let isPlaying = false;
+    let currentStep = 0;
+    let timerId = null;
+
+    const seqEl = document.getElementById("sequencer");
+    const playBtn = document.getElementById("playBtn");
+    const statusText = document.getElementById("statusText");
+    const bpmInput = document.getElementById("bpm");
+    const filterInput = document.getElementById("filter");
+    const droneInput = document.getElementById("drone");
+    const waveSelect = document.getElementById("wave");
+
+    function renderGrid() {
+      seqEl.innerHTML = "";
+      notes.forEach((note, r) => {
+        const label = document.createElement("div");
+        label.className = "note-label";
+        label.textContent = note.name;
+        seqEl.appendChild(label);
+
+        for (let c = 0; c < stepsCount; c++) {
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = "step" + (grid[r][c] ? " on" : "") + (isPlaying && c === currentStep ? " playing" : "");
+          cell.setAttribute("aria-label", `${note.name} step ${c + 1}`);
+          cell.onclick = () => {
+            grid[r][c] = !grid[r][c];
+            renderGrid();
+          };
+          seqEl.appendChild(cell);
+        }
+      });
+    }
+
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.35;
+
+      filterNode = audioCtx.createBiquadFilter();
+      filterNode.type = "lowpass";
+      filterNode.frequency.value = Number(filterInput.value);
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+
+      filterNode.connect(masterGain);
+      masterGain.connect(analyser);
+      analyser.connect(audioCtx.destination);
+
+      droneOsc = audioCtx.createOscillator();
+      droneGain = audioCtx.createGain();
+      droneOsc.type = "sine";
+      droneOsc.frequency.value = 130.81; // C3
+      droneGain.gain.value = Number(droneInput.value) / 1000;
+      droneOsc.connect(droneGain);
+      droneGain.connect(filterNode);
+      droneOsc.start();
+
+      drawScope();
+    }
+
+    function triggerNote(freq) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const env = audioCtx.createGain();
+
+      osc.type = waveSelect.value;
+      osc.frequency.setValueAtTime(freq, now);
+
+      env.gain.setValueAtTime(0.001, now);
+      env.gain.exponentialRampToValueAtTime(0.28, now + 0.02);
+      env.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+      osc.connect(env);
+      env.connect(filterNode);
+
+      osc.start(now);
+      osc.stop(now + 0.38);
+    }
+
+    function tick() {
+      notes.forEach((note, r) => {
+        if (grid[r][currentStep]) triggerNote(note.freq);
+      });
+      renderGrid();
+      currentStep = (currentStep + 1) % stepsCount;
+    }
+
+    function startSequencer() {
+      initAudio();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      isPlaying = true;
+      currentStep = 0;
+      playBtn.textContent = "■ Stop Engine";
+      playBtn.classList.add("active");
+      statusText.textContent = "Running";
+      tick();
+      const intervalMs = (60 / Number(bpmInput.value) / 2) * 1000;
+      timerId = setInterval(tick, intervalMs);
+    }
+
+    function stopSequencer() {
+      isPlaying = false;
+      clearInterval(timerId);
+      playBtn.textContent = "▶ Start Engine";
+      playBtn.classList.remove("active");
+      statusText.textContent = "Standby";
+      renderGrid();
+    }
+
+    playBtn.onclick = () => (isPlaying ? stopSequencer() : startSequencer());
+
+    bpmInput.oninput = () => {
+      document.getElementById("bpmVal").textContent = `${bpmInput.value} BPM`;
+      if (isPlaying) {
+        clearInterval(timerId);
+        const intervalMs = (60 / Number(bpmInput.value) / 2) * 1000;
+        timerId = setInterval(tick, intervalMs);
+      }
+    };
+
+    filterInput.oninput = () => {
+      document.getElementById("filterVal").textContent = `${filterInput.value} Hz`;
+      if (filterNode) filterNode.frequency.value = Number(filterInput.value);
+    };
+
+    droneInput.oninput = () => {
+      document.getElementById("droneVal").textContent = `${droneInput.value}%`;
+      if (droneGain) droneGain.gain.value = Number(droneInput.value) / 1000;
+    };
+
+    document.getElementById("clearBtn").onclick = () => {
+      for (let r = 0; r < notes.length; r++) grid[r].fill(false);
+      renderGrid();
+    };
+
+    document.getElementById("presetBtn").onclick = () => {
+      for (let r = 0; r < notes.length; r++) grid[r].fill(false);
+      grid[5][0] = true; grid[3][1] = true; grid[2][2] = true; grid[1][3] = true;
+      grid[0][4] = true; grid[2][5] = true; grid[3][6] = true; grid[4][7] = true;
+      renderGrid();
+    };
+
+    function drawScope() {
+      const canvas = document.getElementById("scope");
+      const ctx = canvas.getContext("2d");
+      const buffer = new Uint8Array(analyser.frequencyBinCount);
+
+      function frame() {
+        requestAnimationFrame(frame);
+        analyser.getByteTimeDomainData(buffer);
+        ctx.fillStyle = "#070b12";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#38bdf8";
+        ctx.beginPath();
+        const slice = canvas.width / buffer.length;
+        let x = 0;
+        for (let i = 0; i < buffer.length; i++) {
+          const v = buffer[i] / 128.0;
+          const y = (v * canvas.height) / 2;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+          x += slice;
+        }
+        ctx.lineTo(canvas.width, canvas.height / 2);
+        ctx.stroke();
+      }
+      frame();
+    }
+
+    document.getElementById("presetBtn").click();
+  </script>
+</body>
+</html>
