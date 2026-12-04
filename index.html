@@ -1,460 +1,620 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark scroll-smooth">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tunescape — Interactive Web Audio Synthesizer & Soundscape Studio</title>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TuneScape | Interactive Web Audio Visualizer &amp; Media Runtime — Solis 88 Consulting</title>
+  <!-- Google Analytics 4 (GA4) Tracking -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-H6EHBE9924"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-H6EHBE9924');
+  </script>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com/">
+  <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#090b10',
+            surface: '#10141d',
+            surfaceElevated: '#161b26',
+            hairline: '#222938',
+            ink: '#f3f5f8',
+            muted: '#94a0b8',
+            accent: '#38bdf8',
+            accentEmerald: '#10b981',
+            accentAmber: '#f59e0b',
+          },
+        },
+      },
+    };
+  </script>
+
   <style>
-    :root {
-      --bg: #0b0f17;
-      --panel: #121826;
-      --panel-border: #1e293b;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.25);
-      --green: #34d399;
-      --purple: #a78bfa;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #131c31 0%, var(--bg) 65%);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 24px 16px;
+      background-color: #090b10;
+      color: #f3f5f8;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
     }
-    header {
-      width: 100%;
-      max-width: 960px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 24px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--panel-border);
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', monospace;
     }
-    .logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--purple));
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      color: #0b0f17;
-      font-size: 16px;
+
+    .arch-grid {
+      background-size: 48px 48px;
+      background-image:
+        linear-gradient(to right, rgba(148, 160, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 160, 184, 0.045) 1px, transparent 1px);
     }
-    h1 { font-size: 1.35rem; letter-spacing: -0.02em; }
-    .subtitle { font-size: 0.85rem; color: var(--muted); }
-    .back-link {
-      color: var(--accent);
-      text-decoration: none;
-      font-size: 0.88rem;
-      padding: 8px 14px;
-      border: 1px solid var(--panel-border);
-      border-radius: 8px;
-      background: rgba(18, 24, 38, 0.8);
+
+    .hero-glow {
+      background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.14), rgba(56, 189, 248, 0.06) 40%, transparent 72%);
     }
-    .back-link:hover { border-color: var(--accent); }
-    main {
-      width: 100%;
-      max-width: 960px;
-      display: grid;
-      gap: 20px;
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
     }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--panel-border);
-      border-radius: 14px;
-      padding: 20px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    ::-webkit-scrollbar-track {
+      background: #0d1017;
     }
-    .controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      align-items: center;
-      justify-content: space-between;
+    ::-webkit-scrollbar-thumb {
+      background: #262f42;
+      border-radius: 9999px;
     }
-    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
-    button {
-      cursor: pointer;
-      border: 1px solid var(--panel-border);
-      background: #1e293b;
-      color: var(--text);
-      padding: 10px 16px;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 0.9rem;
-      transition: all 0.15s ease;
-    }
-    button:hover { border-color: var(--accent); }
-    button.primary {
-      background: var(--accent);
-      color: #09111e;
-      border-color: var(--accent);
-    }
-    button.primary.active {
-      background: var(--green);
-      border-color: var(--green);
-    }
-    .sliders {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
-      margin-top: 18px;
-    }
-    .control-item {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    .control-item span {
-      display: flex;
-      justify-content: space-between;
-      color: var(--text);
-      font-weight: 500;
-    }
-    input[type="range"], select {
-      width: 100%;
-      accent-color: var(--accent);
-    }
-    select {
-      background: #0f172a;
-      color: var(--text);
-      border: 1px solid var(--panel-border);
-      padding: 8px 10px;
-      border-radius: 8px;
-    }
-    canvas {
-      width: 100%;
-      height: 150px;
-      background: #070b12;
-      border-radius: 10px;
-      border: 1px solid var(--panel-border);
-      display: block;
-    }
-    .grid-label {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-    }
-    .sequencer {
-      display: grid;
-      grid-template-columns: 76px repeat(8, 1fr);
-      gap: 8px;
-      align-items: center;
-    }
-    .note-label {
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--muted);
-    }
-    .step {
-      aspect-ratio: 1 / 0.85;
-      border-radius: 8px;
-      border: 1px solid var(--panel-border);
-      background: #0f172a;
-      cursor: pointer;
-      transition: transform 0.08s ease, background 0.12s ease;
-    }
-    .step.on {
-      background: var(--accent);
-      border-color: #7dd3fc;
-      box-shadow: 0 0 12px var(--accent-glow);
-    }
-    .step.playing {
-      outline: 2px solid var(--green);
-      transform: scale(1.05);
-    }
-    footer {
-      margin-top: 24px;
-      font-size: 0.8rem;
-      color: var(--muted);
-      text-align: center;
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38445e;
     }
   </style>
 </head>
-<body>
-  <header>
-    <div class="brand">
-      <div class="logo">TS</div>
-      <div>
-        <h1>Tunescape</h1>
-        <div class="subtitle">Generative Web Audio Sequencer &amp; Ambient Soundscape Engine</div>
+<body class="arch-grid min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 border-b border-hairline/90 bg-obsidian/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+      <a href="https://solis88consulting.github.io/" class="flex items-center gap-3 group">
+        <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-400/30 bg-emerald-500/10 text-emerald-400 font-mono text-sm font-semibold transition group-hover:border-emerald-400/60 group-hover:bg-emerald-500/20">
+          TS
+        </div>
+        <div class="leading-tight">
+          <span class="block font-display text-sm font-bold tracking-tight text-ink">TuneScape</span>
+          <span class="block font-mono text-[11px] text-muted">Solis 88 Consulting · Audio Runtime</span>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-sm text-muted">
+        <a href="https://solis88consulting.github.io/" class="hover:text-ink transition-colors">← Portfolio Hub</a>
+        <a href="https://solis88consulting.github.io/corehub/?source=tunescape_nav" class="hover:text-sky-300 transition-colors">CoreHub App</a>
+        <a href="#visualizer-studio" class="hover:text-emerald-300 transition-colors">Visualizer Studio</a>
+        <a href="#playlist-deck" class="hover:text-ink transition-colors">Session Deck</a>
+        <a href="#architecture-notes" class="hover:text-ink transition-colors">Audio Architecture</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <button type="button" id="copy-tunescape-url" class="hidden sm:inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-3 py-1.5 font-mono text-xs text-muted hover:border-emerald-500/40 hover:text-ink transition cursor-pointer" title="Copy TuneScape URL">
+          <span class="text-emerald-400">●</span>
+          <span>/tunescape/</span>
+          <span id="copy-ts-badge" class="rounded bg-surfaceElevated px-1.5 py-0.5 text-[10px] text-emerald-400">Copy</span>
+        </button>
+        <a href="https://solis88consulting.github.io/" class="inline-flex items-center justify-center rounded-lg bg-emerald-400 px-3.5 py-2 text-xs font-semibold text-slate-950 shadow-sm hover:bg-emerald-300 transition">
+          Portfolio Home
+        </a>
       </div>
     </div>
-    <a class="back-link" href="https://solis88consulting.github.io/">← Solis 88 Portfolio</a>
   </header>
 
-  <main>
-    <section class="card">
-      <div class="controls-row">
-        <div class="btn-group">
-          <button id="playBtn" class="primary">▶ Start Engine</button>
-          <button id="presetBtn">Ambient Chord Preset</button>
-          <button id="clearBtn">Clear Grid</button>
-        </div>
-        <div style="font-size: 0.85rem; color: var(--muted);">
-          Status: <strong id="statusText" style="color: var(--text);">Standby</strong>
-        </div>
-      </div>
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="relative hero-glow border-b border-hairline/80 pt-12 pb-14 sm:pt-16 sm:pb-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="max-w-4xl">
+          <div class="mb-5 flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3.5 py-1 font-mono text-xs text-emerald-300">
+              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+              DEDICATED SUB-SITE · WEB AUDIO &amp; CLIENT RUNTIME
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-3 py-1 font-mono text-xs text-muted">
+              AnalyserNode · Canvas 60fps · Custom Audio Files
+            </span>
+          </div>
 
-      <div class="sliders">
-        <label class="control-item">
-          <span>Tempo <strong id="bpmVal">110 BPM</strong></span>
-          <input id="bpm" type="range" min="60" max="170" value="110" />
-        </label>
-        <label class="control-item">
-          <span>Filter Cutoff <strong id="filterVal">1800 Hz</strong></span>
-          <input id="filter" type="range" min="200" max="5000" value="1800" />
-        </label>
-        <label class="control-item">
-          <span>Warmth / Drone <strong id="droneVal">25%</strong></span>
-          <input id="drone" type="range" min="0" max="80" value="25" />
-        </label>
-        <label class="control-item">
-          <span>Oscillator Wave</span>
-          <select id="wave">
-            <option value="triangle" selected>Triangle (Warm)</option>
-            <option value="sine">Sine (Pure)</option>
-            <option value="sawtooth">Sawtooth (Rich)</option>
-            <option value="square">Square (Retro)</option>
-          </select>
-        </label>
+          <h1 class="font-display text-3xl font-extrabold tracking-tight text-ink sm:text-5xl lg:text-[3.25rem] lg:leading-[1.1]">
+            TuneScape Interactive Audio Visualizer &amp; Session Player
+          </h1>
+
+          <p class="mt-5 max-w-3xl text-base leading-relaxed text-muted sm:text-lg">
+            Dedicated TuneScape workspace built by <span class="text-ink font-medium">Thomas Anthony White (Solis 88 Consulting)</span>. Experiment with real-time procedural synth presets or upload your own audio files, switch between Frequency Bars, Waveform Scope, and Radial Harmonic views, and inspect live audio telemetry.
+          </p>
+
+          <div class="mt-7 flex flex-wrap items-center gap-3.5">
+            <a href="#visualizer-studio" class="inline-flex items-center gap-2 rounded-lg bg-emerald-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-emerald-300 transition">
+              <span>Launch Visualizer Studio</span>
+            </a>
+            <a href="https://solis88consulting.github.io/" class="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-5 py-3 text-sm font-medium text-ink hover:border-sky-400/50 hover:bg-surfaceElevated transition">
+              <span>Back to Solis 88 Portfolio</span>
+            </a>
+            <a href="https://solis88consulting.github.io/corehub/?source=tunescape_hero" class="inline-flex items-center gap-2 rounded-lg border border-hairline px-5 py-3 text-sm font-medium text-muted hover:text-sky-300 hover:border-sky-500/40 transition">
+              <span>View CoreHub Funnel →</span>
+            </a>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="card">
-      <div class="grid-label">
-        <span>Real-Time Waveform &amp; Spectrum Scope</span>
-        <span>Web Audio API</span>
+    <!-- Main Visualizer & Session Controls -->
+    <section id="visualizer-studio" class="border-b border-hairline/80 py-14 sm:py-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+
+          <!-- Left 8 Cols: Live Canvas & Transport Controls -->
+          <div class="lg:col-span-8 rounded-2xl border border-hairline bg-surface p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-hairline/70 pb-4">
+              <div>
+                <span class="font-mono text-xs text-emerald-400">REAL-TIME SIGNAL ENGINE</span>
+                <h2 class="font-display text-xl font-bold text-ink mt-0.5">TuneScape Canvas Stage</h2>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5" id="ts-mode-group">
+                <button type="button" data-ts-mode="bars" class="ts-mode-btn rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-3 py-1.5 font-mono text-xs text-emerald-300 cursor-pointer">Frequency Bars</button>
+                <button type="button" data-ts-mode="wave" class="ts-mode-btn rounded-lg bg-surfaceElevated border border-hairline px-3 py-1.5 font-mono text-xs text-muted hover:text-ink cursor-pointer">Waveform</button>
+                <button type="button" data-ts-mode="radial" class="ts-mode-btn rounded-lg bg-surfaceElevated border border-hairline px-3 py-1.5 font-mono text-xs text-muted hover:text-ink cursor-pointer">Radial Harmonic</button>
+              </div>
+            </div>
+
+            <!-- Main Canvas -->
+            <div class="mt-5 relative overflow-hidden rounded-xl border border-hairline bg-[#06080d]">
+              <canvas id="tunescape-canvas" class="block h-64 sm:h-72 w-full" width="800" height="288"></canvas>
+              <div class="pointer-events-none absolute top-3 left-3 rounded-md border border-hairline/80 bg-obsidian/85 px-2.5 py-1 font-mono text-[11px] text-emerald-300" id="ts-status-pill">
+                ● Standby — Ambient Telemetry Active
+              </div>
+              <div class="pointer-events-none absolute top-3 right-3 rounded-md border border-hairline/80 bg-obsidian/85 px-2.5 py-1 font-mono text-[11px] text-muted" id="ts-track-label">
+                Preset: Solis Drift (110Hz / 164.8Hz)
+              </div>
+            </div>
+
+            <!-- Transport & File Upload Controls -->
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button type="button" id="ts-play-btn" class="rounded-lg bg-emerald-400 px-4 py-2 font-mono text-xs font-semibold text-slate-950 hover:bg-emerald-300 transition cursor-pointer">
+                  ▶ Start Audio Stream
+                </button>
+                <button type="button" id="ts-stop-btn" class="rounded-lg border border-hairline bg-surfaceElevated px-3.5 py-2 font-mono text-xs text-muted hover:text-ink transition cursor-pointer">
+                  ■ Stop
+                </button>
+                <label for="ts-file-input" class="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/35 bg-sky-400/10 px-3.5 py-2 font-mono text-xs text-sky-300 hover:bg-sky-400/20 transition cursor-pointer">
+                  <span>↑ Upload Audio File</span>
+                  <input id="ts-file-input" type="file" accept="audio/*" class="hidden">
+                </label>
+              </div>
+
+              <div class="flex items-center gap-2.5">
+                <label for="ts-gain-slider" class="font-mono text-xs text-muted">Gain</label>
+                <input id="ts-gain-slider" type="range" min="0" max="100" value="25" class="w-24 accent-emerald-400 cursor-pointer">
+                <span id="ts-gain-val" class="font-mono text-xs text-ink w-9 text-right">25%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 4 Cols: Sound Presets & Session Inspector -->
+          <div id="playlist-deck" class="lg:col-span-4 space-y-6">
+            <div class="rounded-2xl border border-hairline bg-surface p-6">
+              <div class="font-mono text-xs text-sky-400">SYNTH PRESET DECK</div>
+              <h3 class="font-display text-lg font-bold text-ink mt-1">Select Soundscape</h3>
+              <p class="text-xs text-muted mt-1">Switch harmonic frequencies or upload your own MP3/WAV/OGG track.</p>
+
+              <div class="mt-4 space-y-2.5" id="ts-preset-list">
+                <button type="button" data-f1="110" data-f2="164.81" data-wave="sawtooth" data-name="Solis Drift (A2 / E3)" class="ts-preset-btn w-full text-left rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-3.5 transition cursor-pointer">
+                  <div class="flex items-center justify-between font-mono text-xs text-emerald-300 font-semibold">
+                    <span>01 · Solis Drift</span>
+                    <span>110Hz · Saw</span>
+                  </div>
+                  <div class="text-xs text-muted mt-1">Warm low-mid fifth interval for bar &amp; radial testing.</div>
+                </button>
+
+                <button type="button" data-f1="146.83" data-f2="220" data-wave="triangle" data-name="Atlas Fifth (D3 / A3)" class="ts-preset-btn w-full text-left rounded-xl border border-hairline bg-obsidian p-3.5 hover:border-sky-400/40 transition cursor-pointer">
+                  <div class="flex items-center justify-between font-mono text-xs text-ink font-semibold">
+                    <span>02 · Atlas Fifth</span>
+                    <span>146Hz · Tri</span>
+                  </div>
+                  <div class="text-xs text-muted mt-1">Cleaner harmonic ratio ideal for waveform scope inspection.</div>
+                </button>
+
+                <button type="button" data-f1="196" data-f2="293.66" data-wave="sine" data-name="Pulse G3 (G3 / D4)" class="ts-preset-btn w-full text-left rounded-xl border border-hairline bg-obsidian p-3.5 hover:border-sky-400/40 transition cursor-pointer">
+                  <div class="flex items-center justify-between font-mono text-xs text-ink font-semibold">
+                    <span>03 · Pulse G3</span>
+                    <span>196Hz · Sine</span>
+                  </div>
+                  <div class="text-xs text-muted mt-1">Smooth pure-tone carrier with high-frequency overtone pair.</div>
+                </button>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-hairline bg-surface p-6">
+              <div class="font-mono text-xs text-emerald-400">RUNTIME TELEMETRY</div>
+              <pre id="ts-telemetry-log" class="mt-3 rounded-xl border border-hairline/70 bg-[#07090e] p-3.5 font-mono text-[11px] leading-relaxed text-slate-300">engine: WebAudio + HTML5 Canvas
+fftSize: 128 (64 frequency bins)
+mode: Frequency Bars
+audio_state: standby</pre>
+            </div>
+          </div>
+
+        </div>
       </div>
-      <canvas id="scope" width="900" height="150"></canvas>
     </section>
 
-    <section class="card">
-      <div class="grid-label">
-        <span>8-Step Pentatonic Pattern Matrix</span>
-        <span>Click cells to toggle notes</span>
+    <!-- Architecture Notes -->
+    <section id="architecture-notes" class="py-14 sm:py-20 bg-surface/35">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div class="rounded-2xl border border-hairline bg-surface p-6">
+            <div class="font-mono text-xs text-emerald-400">01 · DEDICATED SUB-ROUTE</div>
+            <h3 class="mt-2 font-display text-lg font-bold text-ink">Standalone Page Architecture</h3>
+            <p class="mt-2 text-xs leading-relaxed text-muted">
+              Hosted cleanly under <code class="text-emerald-300">/tunescape/</code> so visitors can launch TuneScape directly from the Solis 88 portfolio without crowding the main consulting landing page.
+            </p>
+          </div>
+          <div class="rounded-2xl border border-hairline bg-surface p-6">
+            <div class="font-mono text-xs text-sky-400">02 · SIGNAL PROCESSING</div>
+            <h3 class="mt-2 font-display text-lg font-bold text-ink">Web Audio AnalyserNode</h3>
+            <p class="mt-2 text-xs leading-relaxed text-muted">
+              Reads live frequency and time-domain buffers from either synthesized oscillators or user-uploaded local audio files using <code class="text-sky-300">createMediaElementSource</code>.
+            </p>
+          </div>
+          <div class="rounded-2xl border border-hairline bg-surface p-6">
+            <div class="font-mono text-xs text-amber-400">03 · ECOSYSTEM LINKING</div>
+            <h3 class="mt-2 font-display text-lg font-bold text-ink">Connected to Portfolio &amp; CoreHub</h3>
+            <p class="mt-2 text-xs leading-relaxed text-muted">
+              Links directly back to the main portfolio at <code class="text-ink">solis88consulting.github.io</code> and the <code class="text-sky-300">/corehub/</code> Tally + n8n workflow demo.
+            </p>
+          </div>
+        </div>
       </div>
-      <div id="sequencer" class="sequencer"></div>
     </section>
   </main>
 
-  <footer>
-    Built by Thomas Anthony White • Solis 88 Consulting
+  <footer class="border-t border-hairline bg-surface/60 py-8">
+    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-center sm:flex-row sm:px-6 sm:text-left lg:px-8">
+      <div class="font-mono text-xs text-muted">
+        TuneScape · <span class="text-ink">Solis 88 Consulting</span> (Thomas Anthony White)
+      </div>
+      <div class="flex items-center gap-4 font-mono text-xs">
+        <a href="https://solis88consulting.github.io/" class="text-emerald-300 hover:text-emerald-200">Portfolio Hub</a>
+        <a href="https://solis88consulting.github.io/corehub/?source=tunescape_footer" class="text-sky-300 hover:text-sky-200">CoreHub App</a>
+      </div>
+    </div>
   </footer>
 
   <script>
-    const notes = [
-      { name: "C5", freq: 523.25 },
-      { name: "A4", freq: 440.00 },
-      { name: "G4", freq: 392.00 },
-      { name: "E4", freq: 329.63 },
-      { name: "D4", freq: 293.66 },
-      { name: "C4", freq: 261.63 }
-    ];
-    const stepsCount = 8;
-    const grid = Array.from({ length: notes.length }, () => Array(stepsCount).fill(false));
+    (function () {
+      'use strict';
 
-    let audioCtx = null;
-    let analyser = null;
-    let masterGain = null;
-    let filterNode = null;
-    let droneOsc = null;
-    let droneGain = null;
-    let isPlaying = false;
-    let currentStep = 0;
-    let timerId = null;
+      const TUNESCAPE_URL = 'https://solis88consulting.github.io/tunescape/';
+      const copyBtn = document.getElementById('copy-tunescape-url');
+      const copyBadge = document.getElementById('copy-ts-badge');
 
-    const seqEl = document.getElementById("sequencer");
-    const playBtn = document.getElementById("playBtn");
-    const statusText = document.getElementById("statusText");
-    const bpmInput = document.getElementById("bpm");
-    const filterInput = document.getElementById("filter");
-    const droneInput = document.getElementById("drone");
-    const waveSelect = document.getElementById("wave");
+      if (copyBtn) {
+        copyBtn.addEventListener('click', async () => {
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(TUNESCAPE_URL);
+            }
+            if (copyBadge) {
+              copyBadge.textContent = 'Copied';
+              setTimeout(() => { copyBadge.textContent = 'Copy'; }, 1600);
+            }
+          } catch (e) {
+            if (copyBadge) copyBadge.textContent = 'Ready';
+          }
+        });
+      }
 
-    function renderGrid() {
-      seqEl.innerHTML = "";
-      notes.forEach((note, r) => {
-        const label = document.createElement("div");
-        label.className = "note-label";
-        label.textContent = note.name;
-        seqEl.appendChild(label);
+      const canvas = document.getElementById('tunescape-canvas');
+      const playBtn = document.getElementById('ts-play-btn');
+      const stopBtn = document.getElementById('ts-stop-btn');
+      const fileInput = document.getElementById('ts-file-input');
+      const gainSlider = document.getElementById('ts-gain-slider');
+      const gainVal = document.getElementById('ts-gain-val');
+      const statusPill = document.getElementById('ts-status-pill');
+      const trackLabel = document.getElementById('ts-track-label');
+      const telemetryLog = document.getElementById('ts-telemetry-log');
+      const modeBtns = document.querySelectorAll('.ts-mode-btn');
+      const presetBtns = document.querySelectorAll('.ts-preset-btn');
 
-        for (let c = 0; c < stepsCount; c++) {
-          const cell = document.createElement("button");
-          cell.type = "button";
-          cell.className = "step" + (grid[r][c] ? " on" : "") + (isPlaying && c === currentStep ? " playing" : "");
-          cell.setAttribute("aria-label", `${note.name} step ${c + 1}`);
-          cell.onclick = () => {
-            grid[r][c] = !grid[r][c];
-            renderGrid();
+      let mode = 'bars';
+      let preset = { f1: 110, f2: 164.81, wave: 'sawtooth', name: 'Solis Drift (A2 / E3)' };
+      let gainLevel = 0.25;
+      let audioCtx = null;
+      let analyser = null;
+      let freqData = null;
+      let oscA = null;
+      let oscB = null;
+      let gainNode = null;
+      let mediaEl = null;
+      let mediaSrc = null;
+      let isPlaying = false;
+      let usingFile = false;
+
+      function updateTelemetry(extraState) {
+        if (!telemetryLog) return;
+        telemetryLog.textContent = [
+          'engine: WebAudio + HTML5 Canvas',
+          'fftSize: 128 (64 frequency bins)',
+          'mode: ' + (mode === 'bars' ? 'Frequency Bars' : mode === 'wave' ? 'Waveform' : 'Radial Harmonic'),
+          'source: ' + (usingFile ? 'Uploaded Audio File' : preset.name),
+          'audio_state: ' + (extraState || (isPlaying ? 'playing' : 'standby'))
+        ].join('\n');
+      }
+
+      function ensureContext() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) {
+          audioCtx = new Ctx();
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 128;
+          analyser.smoothingTimeConstant = 0.82;
+          freqData = new Uint8Array(analyser.frequencyBinCount);
+          gainNode = audioCtx.createGain();
+          gainNode.gain.setValueAtTime(gainLevel * 0.25, audioCtx.currentTime);
+          gainNode.connect(analyser);
+          analyser.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function stopOscillators() {
+        try {
+          if (oscA) { oscA.stop(); oscA.disconnect(); oscA = null; }
+          if (oscB) { oscB.stop(); oscB.disconnect(); oscB = null; }
+        } catch (e) {}
+      }
+
+      function startSynthStream() {
+        const ctx = ensureContext();
+        if (!ctx || !gainNode) return;
+        usingFile = false;
+        if (mediaEl && !mediaEl.paused) {
+          mediaEl.pause();
+        }
+        stopOscillators();
+
+        oscA = ctx.createOscillator();
+        oscB = ctx.createOscillator();
+        oscA.type = preset.wave;
+        oscA.frequency.setValueAtTime(preset.f1, ctx.currentTime);
+        oscB.type = 'triangle';
+        oscB.frequency.setValueAtTime(preset.f2, ctx.currentTime);
+
+        gainNode.gain.setValueAtTime(gainLevel * 0.25, ctx.currentTime);
+        oscA.connect(gainNode);
+        oscB.connect(gainNode);
+        oscA.start();
+        oscB.start();
+
+        isPlaying = true;
+        if (statusPill) statusPill.textContent = '● Live — Synth Stream Active';
+        if (trackLabel) trackLabel.textContent = 'Preset: ' + preset.name;
+        updateTelemetry('playing (synth)');
+      }
+
+      function stopAll() {
+        stopOscillators();
+        if (mediaEl && !mediaEl.paused) {
+          mediaEl.pause();
+        }
+        isPlaying = false;
+        if (statusPill) statusPill.textContent = '● Standby — Ambient Telemetry Active';
+        updateTelemetry('standby');
+      }
+
+      if (playBtn) {
+        playBtn.addEventListener('click', () => {
+          if (usingFile && mediaEl) {
+            ensureContext();
+            mediaEl.play().then(() => {
+              isPlaying = true;
+              if (statusPill) statusPill.textContent = '● Live — Custom Audio Playing';
+              updateTelemetry('playing (file)');
+            }).catch(() => {});
+          } else {
+            startSynthStream();
+          }
+        });
+      }
+
+      if (stopBtn) {
+        stopBtn.addEventListener('click', stopAll);
+      }
+
+      if (gainSlider && gainVal) {
+        gainSlider.addEventListener('input', () => {
+          const pct = Number(gainSlider.value);
+          gainLevel = pct / 100;
+          gainVal.textContent = pct + '%';
+          if (gainNode && audioCtx) {
+            gainNode.gain.setValueAtTime(gainLevel * 0.25, audioCtx.currentTime);
+          }
+        });
+      }
+
+      if (fileInput) {
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const ctx = ensureContext();
+          if (!ctx || !gainNode) return;
+          stopOscillators();
+          usingFile = true;
+
+          if (!mediaEl) {
+            mediaEl = new Audio();
+            mediaEl.crossOrigin = 'anonymous';
+            mediaSrc = ctx.createMediaElementSource(mediaEl);
+            mediaSrc.connect(gainNode);
+            mediaEl.addEventListener('ended', () => {
+              isPlaying = false;
+              if (statusPill) statusPill.textContent = '● Ended — Ready to Replay';
+              updateTelemetry('ended');
+            });
+          }
+          mediaEl.src = URL.createObjectURL(file);
+          mediaEl.play().then(() => {
+            isPlaying = true;
+            if (statusPill) statusPill.textContent = '● Live — Uploaded Audio';
+            if (trackLabel) trackLabel.textContent = 'File: ' + file.name;
+            updateTelemetry('playing (file)');
+          }).catch(() => {
+            if (trackLabel) trackLabel.textContent = 'Loaded: ' + file.name;
+          });
+        });
+      }
+
+      modeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          mode = btn.getAttribute('data-ts-mode') || 'bars';
+          modeBtns.forEach((b) => {
+            b.classList.remove('bg-emerald-500/20', 'border-emerald-400/40', 'text-emerald-300');
+            b.classList.add('bg-surfaceElevated', 'border-hairline', 'text-muted');
+          });
+          btn.classList.add('bg-emerald-500/20', 'border-emerald-400/40', 'text-emerald-300');
+          btn.classList.remove('bg-surfaceElevated', 'border-hairline', 'text-muted');
+          updateTelemetry();
+        });
+      });
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          preset = {
+            f1: Number(btn.getAttribute('data-f1')) || 110,
+            f2: Number(btn.getAttribute('data-f2')) || 164.81,
+            wave: btn.getAttribute('data-wave') || 'sawtooth',
+            name: btn.getAttribute('data-name') || 'Preset'
           };
-          seqEl.appendChild(cell);
-        }
+          presetBtns.forEach((b) => {
+            b.classList.remove('border-emerald-400/40', 'bg-emerald-500/10');
+            b.classList.add('border-hairline', 'bg-obsidian');
+          });
+          btn.classList.add('border-emerald-400/40', 'bg-emerald-500/10');
+          btn.classList.remove('border-hairline', 'bg-obsidian');
+          if (trackLabel) trackLabel.textContent = 'Preset: ' + preset.name;
+          if (isPlaying && !usingFile) {
+            startSynthStream();
+          } else {
+            updateTelemetry();
+          }
+        });
       });
-    }
 
-    function initAudio() {
-      if (audioCtx) return;
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      masterGain = audioCtx.createGain();
-      masterGain.gain.value = 0.35;
-
-      filterNode = audioCtx.createBiquadFilter();
-      filterNode.type = "lowpass";
-      filterNode.frequency.value = Number(filterInput.value);
-
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 512;
-
-      filterNode.connect(masterGain);
-      masterGain.connect(analyser);
-      analyser.connect(audioCtx.destination);
-
-      droneOsc = audioCtx.createOscillator();
-      droneGain = audioCtx.createGain();
-      droneOsc.type = "sine";
-      droneOsc.frequency.value = 130.81; // C3
-      droneGain.gain.value = Number(droneInput.value) / 1000;
-      droneOsc.connect(droneGain);
-      droneGain.connect(filterNode);
-      droneOsc.start();
-
-      drawScope();
-    }
-
-    function triggerNote(freq) {
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const env = audioCtx.createGain();
-
-      osc.type = waveSelect.value;
-      osc.frequency.setValueAtTime(freq, now);
-
-      env.gain.setValueAtTime(0.001, now);
-      env.gain.exponentialRampToValueAtTime(0.28, now + 0.02);
-      env.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-
-      osc.connect(env);
-      env.connect(filterNode);
-
-      osc.start(now);
-      osc.stop(now + 0.38);
-    }
-
-    function tick() {
-      notes.forEach((note, r) => {
-        if (grid[r][currentStep]) triggerNote(note.freq);
-      });
-      renderGrid();
-      currentStep = (currentStep + 1) % stepsCount;
-    }
-
-    function startSequencer() {
-      initAudio();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      isPlaying = true;
-      currentStep = 0;
-      playBtn.textContent = "■ Stop Engine";
-      playBtn.classList.add("active");
-      statusText.textContent = "Running";
-      tick();
-      const intervalMs = (60 / Number(bpmInput.value) / 2) * 1000;
-      timerId = setInterval(tick, intervalMs);
-    }
-
-    function stopSequencer() {
-      isPlaying = false;
-      clearInterval(timerId);
-      playBtn.textContent = "▶ Start Engine";
-      playBtn.classList.remove("active");
-      statusText.textContent = "Standby";
-      renderGrid();
-    }
-
-    playBtn.onclick = () => (isPlaying ? stopSequencer() : startSequencer());
-
-    bpmInput.oninput = () => {
-      document.getElementById("bpmVal").textContent = `${bpmInput.value} BPM`;
-      if (isPlaying) {
-        clearInterval(timerId);
-        const intervalMs = (60 / Number(bpmInput.value) / 2) * 1000;
-        timerId = setInterval(tick, intervalMs);
-      }
-    };
-
-    filterInput.oninput = () => {
-      document.getElementById("filterVal").textContent = `${filterInput.value} Hz`;
-      if (filterNode) filterNode.frequency.value = Number(filterInput.value);
-    };
-
-    droneInput.oninput = () => {
-      document.getElementById("droneVal").textContent = `${droneInput.value}%`;
-      if (droneGain) droneGain.gain.value = Number(droneInput.value) / 1000;
-    };
-
-    document.getElementById("clearBtn").onclick = () => {
-      for (let r = 0; r < notes.length; r++) grid[r].fill(false);
-      renderGrid();
-    };
-
-    document.getElementById("presetBtn").onclick = () => {
-      for (let r = 0; r < notes.length; r++) grid[r].fill(false);
-      grid[5][0] = true; grid[3][1] = true; grid[2][2] = true; grid[1][3] = true;
-      grid[0][4] = true; grid[2][5] = true; grid[3][6] = true; grid[4][7] = true;
-      renderGrid();
-    };
-
-    function drawScope() {
-      const canvas = document.getElementById("scope");
-      const ctx = canvas.getContext("2d");
-      const buffer = new Uint8Array(analyser.frequencyBinCount);
-
-      function frame() {
-        requestAnimationFrame(frame);
-        analyser.getByteTimeDomainData(buffer);
-        ctx.fillStyle = "#070b12";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = "#38bdf8";
-        ctx.beginPath();
-        const slice = canvas.width / buffer.length;
-        let x = 0;
-        for (let i = 0; i < buffer.length; i++) {
-          const v = buffer[i] / 128.0;
-          const y = (v * canvas.height) / 2;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-          x += slice;
+      function resizeCanvas() {
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(300, Math.floor(rect.width * dpr));
+        const h = Math.max(180, Math.floor(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
         }
-        ctx.lineTo(canvas.width, canvas.height / 2);
-        ctx.stroke();
       }
-      frame();
-    }
 
-    document.getElementById("presetBtn").click();
+      function draw(ms) {
+        if (!canvas) return;
+        resizeCanvas();
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const count = 64;
+        const vals = new Array(count);
+
+        if (isPlaying && analyser && freqData) {
+          analyser.getByteFrequencyData(freqData);
+          for (let i = 0; i < count; i++) {
+            const idx = Math.min(freqData.length - 1, Math.floor((i / count) * freqData.length));
+            vals[i] = (freqData[idx] / 255) * 0.92 + 0.05;
+          }
+        } else {
+          const t = ms * 0.0022;
+          for (let i = 0; i < count; i++) {
+            const a = Math.sin(i * 0.24 + t) * 0.35 + 0.45;
+            const b = Math.cos(i * 0.11 - t * 0.65) * 0.2;
+            vals[i] = Math.max(0.08, Math.min(0.9, (a + b) * 0.52));
+          }
+        }
+
+        if (mode === 'bars') {
+          const gap = Math.max(2, Math.floor(w / (count * 5)));
+          const bw = Math.max(3, (w - gap * (count + 1)) / count);
+          for (let i = 0; i < count; i++) {
+            const bh = Math.max(6, vals[i] * (h * 0.78));
+            const x = gap + i * (bw + gap);
+            const y = h - bh - 12;
+            const grad = ctx.createLinearGradient(0, y, 0, h);
+            grad.addColorStop(0, '#38bdf8');
+            grad.addColorStop(1, '#10b981');
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, y, bw, bh);
+          }
+        } else if (mode === 'wave') {
+          ctx.beginPath();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#38bdf8';
+          for (let i = 0; i < count; i++) {
+            const x = (i / (count - 1)) * w;
+            const y = h * 0.5 + (vals[i] - 0.35) * 1.45 * (h * 0.34);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        } else {
+          const cx = w * 0.5;
+          const cy = h * 0.52;
+          const baseR = Math.min(w, h) * 0.19;
+          for (let i = 0; i < count; i++) {
+            const ang = (i / count) * Math.PI * 2;
+            const len = vals[i] * Math.min(w, h) * 0.24;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ang) * baseR, cy + Math.sin(ang) * baseR);
+            ctx.lineTo(cx + Math.cos(ang) * (baseR + len), cy + Math.sin(ang) * (baseR + len));
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = i % 2 === 0 ? '#10b981' : '#38bdf8';
+            ctx.stroke();
+          }
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      requestAnimationFrame(draw);
+    })();
   </script>
 </body>
 </html>
