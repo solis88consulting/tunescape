@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TuneScape // Now Playing Studio Deck, Tape 1 &amp; Tape 2, Library &amp; Lyrics</title>
+  <title>TuneScape // Studio Deck, Tape 1 &amp; Tape 2, Visualizer, Library, Playlists &amp; Lyrics</title>
   <style>
     :root {
       --bg: #080c14;
@@ -15,6 +15,7 @@
       --accent: #38bdf8;
       --tape1: #22c55e;
       --tape2: #f59e0b;
+      --yt: #ef4444;
     }
 
     *, *::before, *::after {
@@ -77,7 +78,7 @@
       align-items: center;
       gap: 0.35rem;
       text-decoration: none;
-      transition: opacity 0.15s ease, transform 0.08s ease;
+      transition: opacity 0.15s ease, transform 0.08s ease, border-color 0.15s ease;
     }
 
     button:hover, .btn:hover {
@@ -104,12 +105,17 @@
       color: #fde68a;
     }
 
+    .btn-yt {
+      border-color: var(--yt);
+      color: #fecaca;
+    }
+
     .btn-xs {
       padding: 0.3rem 0.55rem;
       font-size: 0.76rem;
     }
 
-    input, textarea {
+    input, textarea, select {
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
@@ -118,6 +124,11 @@
       font-family: inherit;
       font-size: 0.85rem;
       width: 100%;
+    }
+
+    select {
+      width: auto;
+      min-width: 140px;
     }
 
     input[type="range"] {
@@ -179,6 +190,47 @@
     .deck.d1 { border-top: 3px solid var(--tape1); }
     .deck.d2 { border-top: 3px solid var(--tape2); }
 
+    .bpm-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #080c14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.28rem 0.6rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .bpm-pill.t1 { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+    .bpm-pill.t2 { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+
+    .tape-visual {
+      background: #070b13;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.55rem;
+    }
+
+    .tape-svg {
+      width: 100%;
+      height: 118px;
+      display: block;
+      border-radius: 8px;
+    }
+
+    @keyframes spinReel {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .reel-spin {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinReel 2.2s linear infinite;
+    }
+
     .row {
       display: flex;
       flex-wrap: wrap;
@@ -203,11 +255,16 @@
       text-overflow: ellipsis;
     }
 
+    .badge-yt {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+    }
+
     .track-list {
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
-      max-height: 260px;
+      max-height: 310px;
       overflow-y: auto;
     }
 
@@ -246,6 +303,35 @@
       min-height: 85px;
       resize: vertical;
     }
+
+    #visualizerCanvas {
+      width: 100%;
+      height: 185px;
+      background: #05080f;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+
+    .deck-yt-box {
+      width: 100%;
+      min-height: 200px;
+      background: #05080f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .deck-yt-box iframe {
+      width: 100%;
+      height: 200px;
+      border: 0;
+      display: block;
+    }
   </style>
 </head>
 <body>
@@ -253,31 +339,43 @@
   <header>
     <div>
       <h1>TuneScape Studio</h1>
-      <p class="hint">Now Playing Studio Deck &bull; Tape 1 &amp; Tape 2 &bull; Music Library &bull; Lyrics</p>
+      <p class="hint">Studio Deck &bull; BPM &bull; Tape 1 &amp; Tape 2 &bull; Visualizer &bull; Library &bull; Playlists &bull; Lyrics</p>
     </div>
     <div class="row">
       <label for="filePicker" class="btn btn-primary">
         Import Songs from Files
         <input id="filePicker" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,audio/*" multiple class="sr-file" />
       </label>
+      <a href="#visualizerSection" class="btn">Visualizer</a>
+      <a href="#libraryPlaylistsSection" class="btn">Library &amp; Playlists</a>
       <a href="https://solis88consulting.github.io/" class="btn">Portfolio</a>
     </div>
   </header>
 
-  <!-- Now Playing Studio Deck -->
+  <!-- 1. NOW PLAYING STUDIO DECK -->
   <section class="panel" id="studioDeckSection">
     <div class="panel-head">
       <span>Now Playing Studio Deck</span>
       <div class="row">
+        <span class="bpm-pill" id="studioBpmBadge">BPM: --</span>
+        <button type="button" id="studioTapBpmBtn" class="btn-xs">Tap BPM</button>
         <button type="button" id="studioToTape1Btn" class="btn-xs btn-tape1">Send to Tape 1</button>
         <button type="button" id="studioToTape2Btn" class="btn-xs btn-tape2">Send to Tape 2</button>
       </div>
     </div>
 
+    <div class="row">
+      <input id="studioYtTitle" placeholder="YouTube song title (optional)..." style="max-width:220px;" />
+      <input id="studioYtUrl" placeholder="Paste YouTube link to play in Studio Deck, Tape 1, or Tape 2..." class="grow" />
+      <button type="button" id="studioLoadYtBtn" class="btn-xs btn-yt">Load YT &rarr; Studio</button>
+      <button type="button" id="ytToTape1Btn" class="btn-xs btn-tape1">YT &rarr; Tape 1</button>
+      <button type="button" id="ytToTape2Btn" class="btn-xs btn-tape2">YT &rarr; Tape 2</button>
+    </div>
+
     <div class="studio-box">
-      <div>
+      <div class="grow">
         <div id="studioTrackTitle" style="font-weight:700;font-size:0.98rem;">No track loaded in Studio Deck</div>
-        <div class="hint" id="studioTrackMeta">Import a song or pick one from Music Library to preview here first.</div>
+        <div class="hint" id="studioTrackMeta">Import a song or paste a YouTube link above to analyze BPM and play.</div>
       </div>
       <div class="row">
         <button type="button" id="studioPlayBtn" class="btn-primary">Play</button>
@@ -285,6 +383,10 @@
         <button type="button" id="studioStopBtn">Stop</button>
         <button type="button" id="studioNextBtn">Next Track</button>
       </div>
+    </div>
+
+    <div id="studioYtWrap" class="deck-yt-box hidden">
+      <div id="studioYtMount"></div>
     </div>
 
     <div class="row">
@@ -297,19 +399,60 @@
     <audio id="studioAudio" playsinline preload="metadata"></audio>
   </section>
 
-  <!-- DJ Deck: Tape 1 & Tape 2 -->
+  <!-- 2. DJ DECK: TAPE 1 & TAPE 2 -->
   <section class="panel" id="djDeckSection">
     <div class="panel-head">
       <span>DJ Deck: Tape 1 &amp; Tape 2</span>
-      <span class="badge" id="xfadeBadge">100% Tape 1</span>
+      <div class="row">
+        <button type="button" id="syncBpmBtn" class="btn-xs">Beatmatch Tape 2 &rarr; Tape 1</button>
+        <span class="badge" id="xfadeBadge">100% Tape 1</span>
+      </div>
     </div>
 
     <div class="grid-2">
+      <!-- Tape 1 -->
       <div class="deck d1">
         <div class="panel-head">
           <span>Tape 1</span>
-          <span class="badge" id="t1Title">Empty</span>
+          <div class="row">
+            <span class="bpm-pill t1" id="t1BpmBadge">BPM: --</span>
+            <button type="button" id="t1TapBpmBtn" class="btn-xs btn-tape1">Tap</button>
+            <span class="badge" id="t1Title">Empty</span>
+          </div>
         </div>
+
+        <div class="tape-visual">
+          <svg class="tape-svg" viewBox="0 0 360 120" role="img" aria-label="Tape 1 Cassette Artwork">
+            <rect x="6" y="6" width="348" height="108" rx="12" fill="#101a2d" stroke="#22c55e" stroke-width="2" />
+            <rect x="26" y="18" width="308" height="58" rx="6" fill="#0b1220" stroke="#22304a" />
+            <rect x="34" y="24" width="292" height="18" rx="3" fill="#16243d" />
+            <text id="t1CassetteLabel" x="180" y="37" text-anchor="middle" fill="#bbf7d0" font-size="11" font-weight="700">TAPE 01 &bull; DECK A</text>
+            <g id="t1LeftReel">
+              <circle cx="115" cy="54" r="16" fill="#080c14" stroke="#22c55e" stroke-width="2.5" />
+              <circle cx="115" cy="54" r="6" fill="#22c55e" />
+              <line x1="115" y1="38" x2="115" y2="44" stroke="#bbf7d0" stroke-width="2" />
+              <line x1="115" y1="64" x2="115" y2="70" stroke="#bbf7d0" stroke-width="2" />
+              <line x1="99" y1="54" x2="105" y2="54" stroke="#bbf7d0" stroke-width="2" />
+              <line x1="125" y1="54" x2="131" y2="54" stroke="#bbf7d0" stroke-width="2" />
+            </g>
+            <line x1="131" y1="54" x2="229" y2="54" stroke="#22c55e" stroke-width="2" stroke-dasharray="4 2" />
+            <g id="t1RightReel">
+              <circle cx="245" cy="54" r="16" fill="#080c14" stroke="#22c55e" stroke-width="2.5" />
+              <circle cx="245" cy="54" r="6" fill="#22c55e" />
+              <line x1="245" y1="38" x2="245" y2="44" stroke="#bbf7d0" stroke-width="2" />
+              <line x1="245" y1="64" x2="245" y2="70" stroke="#bbf7d0" stroke-width="2" />
+              <line x1="229" y1="54" x2="235" y2="54" stroke="#bbf7d0" stroke-width="2" />
+              <line x1="255" y1="54" x2="261" y2="54" stroke="#bbf7d0" stroke-width="2" />
+            </g>
+            <polygon points="110,104 250,104 234,84 126,84" fill="#0b1220" stroke="#22304a" />
+            <text id="t1CassetteSub" x="180" y="98" text-anchor="middle" fill="#86efac" font-size="9" font-weight="600">HIGH BIAS &bull; STEREO</text>
+          </svg>
+        </div>
+
+        <div id="t1YtWrap" class="deck-yt-box hidden">
+          <div id="t1YtMount"></div>
+        </div>
+
         <div class="hint" id="t1Time">0:00 / 0:00</div>
         <div class="row">
           <button type="button" id="t1Play" class="btn-tape1">Play / Pause</button>
@@ -317,7 +460,7 @@
         </div>
         <div class="row">
           <span class="hint">Tempo:</span>
-          <input type="range" id="t1Rate" min="0.85" max="1.15" step="0.01" value="1" class="grow" />
+          <input type="range" id="t1Rate" min="0.80" max="1.20" step="0.01" value="1" class="grow" />
           <span class="hint" id="t1RateVal">1.00x</span>
         </div>
         <div class="row">
@@ -327,11 +470,49 @@
         <audio id="deckAudio1" playsinline preload="metadata"></audio>
       </div>
 
+      <!-- Tape 2 -->
       <div class="deck d2">
         <div class="panel-head">
           <span>Tape 2</span>
-          <span class="badge" id="t2Title">Empty</span>
+          <div class="row">
+            <span class="bpm-pill t2" id="t2BpmBadge">BPM: --</span>
+            <button type="button" id="t2TapBpmBtn" class="btn-xs btn-tape2">Tap</button>
+            <span class="badge" id="t2Title">Empty</span>
+          </div>
         </div>
+
+        <div class="tape-visual">
+          <svg class="tape-svg" viewBox="0 0 360 120" role="img" aria-label="Tape 2 Cassette Artwork">
+            <rect x="6" y="6" width="348" height="108" rx="12" fill="#1b150c" stroke="#f59e0b" stroke-width="2" />
+            <rect x="26" y="18" width="308" height="58" rx="6" fill="#120e08" stroke="#22304a" />
+            <rect x="34" y="24" width="292" height="18" rx="3" fill="#291e0d" />
+            <text id="t2CassetteLabel" x="180" y="37" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="700">TAPE 02 &bull; DECK B</text>
+            <g id="t2LeftReel">
+              <circle cx="115" cy="54" r="16" fill="#080c14" stroke="#f59e0b" stroke-width="2.5" />
+              <circle cx="115" cy="54" r="6" fill="#f59e0b" />
+              <line x1="115" y1="38" x2="115" y2="44" stroke="#fde68a" stroke-width="2" />
+              <line x1="115" y1="64" x2="115" y2="70" stroke="#fde68a" stroke-width="2" />
+              <line x1="99" y1="54" x2="105" y2="54" stroke="#fde68a" stroke-width="2" />
+              <line x1="125" y1="54" x2="131" y2="54" stroke="#fde68a" stroke-width="2" />
+            </g>
+            <line x1="131" y1="54" x2="229" y2="54" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 2" />
+            <g id="t2RightReel">
+              <circle cx="245" cy="54" r="16" fill="#080c14" stroke="#f59e0b" stroke-width="2.5" />
+              <circle cx="245" cy="54" r="6" fill="#f59e0b" />
+              <line x1="245" y1="38" x2="245" y2="44" stroke="#fde68a" stroke-width="2" />
+              <line x1="245" y1="64" x2="245" y2="70" stroke="#fde68a" stroke-width="2" />
+              <line x1="229" y1="54" x2="235" y2="54" stroke="#fde68a" stroke-width="2" />
+              <line x1="255" y1="54" x2="261" y2="54" stroke="#fde68a" stroke-width="2" />
+            </g>
+            <polygon points="110,104 250,104 234,84 126,84" fill="#120e08" stroke="#22304a" />
+            <text id="t2CassetteSub" x="180" y="98" text-anchor="middle" fill="#fcd34d" font-size="9" font-weight="600">METAL POSITION &bull; MIX DECK</text>
+          </svg>
+        </div>
+
+        <div id="t2YtWrap" class="deck-yt-box hidden">
+          <div id="t2YtMount"></div>
+        </div>
+
         <div class="hint" id="t2Time">0:00 / 0:00</div>
         <div class="row">
           <button type="button" id="t2Play" class="btn-tape2">Play / Pause</button>
@@ -339,7 +520,7 @@
         </div>
         <div class="row">
           <span class="hint">Tempo:</span>
-          <input type="range" id="t2Rate" min="0.85" max="1.15" step="0.01" value="1" class="grow" />
+          <input type="range" id="t2Rate" min="0.80" max="1.20" step="0.01" value="1" class="grow" />
           <span class="hint" id="t2RateVal">1.00x</span>
         </div>
         <div class="row">
@@ -356,35 +537,79 @@
     </div>
   </section>
 
-  <!-- Music Library & Lyrics -->
-  <section class="grid-2">
+  <!-- 3. AUDIO VISUALIZER -->
+  <section class="panel" id="visualizerSection">
+    <div class="panel-head">
+      <span>Audio Visualizer</span>
+      <select id="vizMode" aria-label="Visualizer Style">
+        <option value="bars">Spectrum Bars</option>
+        <option value="wave">Oscilloscope Wave</option>
+        <option value="mirror">Dual Mirror Pulse</option>
+      </select>
+    </div>
+    <canvas id="visualizerCanvas" width="1120" height="185"></canvas>
+    <div class="hint" id="vizHint">Reacts to Studio Deck, Tape 1, or Tape 2 playback.</div>
+  </section>
+
+  <!-- 4. MUSIC LIBRARY, YOUTUBE LINKS & PLAYLISTS -->
+  <section class="grid-2" id="libraryPlaylistsSection">
     <div class="panel">
       <div class="panel-head">
-        <span>Music Library</span>
-        <button type="button" id="clearLibBtn" class="btn-xs">Clear</button>
+        <span>Music Library &amp; YouTube Links</span>
+        <div class="row">
+          <select id="libraryFilter" aria-label="Filter Library">
+            <option value="all">All Songs</option>
+          </select>
+          <button type="button" id="clearLibBtn" class="btn-xs">Clear</button>
+        </div>
       </div>
-      <div class="hint" id="statusLine">Select songs from iPad/iPhone Files to load them into your library.</div>
+
+      <div class="deck">
+        <div class="hint"><strong>Add a YouTube Link to Library</strong></div>
+        <div class="row">
+          <input id="ytTitleInput" placeholder="Song title (optional)..." class="grow" />
+          <input id="ytUrlInput" placeholder="https://www.youtube.com/watch?v=..." class="grow" />
+          <button type="button" id="addYtBtn" class="btn-yt">Add YouTube</button>
+        </div>
+      </div>
+
+      <div class="hint" id="statusLine">Import audio files or add YouTube links to build your library.</div>
       <div class="track-list" id="libraryList"></div>
     </div>
 
     <div class="panel">
       <div class="panel-head">
-        <span>Lyrics</span>
-        <div class="row">
-          <a id="geniusLink" href="https://genius.com/" target="_blank" rel="noopener noreferrer" class="btn btn-xs">Open Genius</a>
-          <a id="googleLyricsLink" href="https://www.google.com/search?q=song+lyrics" target="_blank" rel="noopener noreferrer" class="btn btn-xs">Google Search</a>
-        </div>
+        <span>Playlists</span>
+        <span class="badge" id="playlistCountBadge">0 Playlists</span>
       </div>
+
       <div class="row">
-        <input id="lyricsQuery" placeholder="Artist and song title..." class="grow" />
-        <button type="button" id="findLyricsBtn" class="btn-primary">Find Lyrics</button>
+        <input id="newPlaylistName" placeholder="New playlist name (e.g., Late Night Mix)..." class="grow" />
+        <button type="button" id="createPlaylistBtn" class="btn-primary">Create Playlist</button>
       </div>
-      <div id="lyricsOutput" class="hint">Search for a track or paste lyrics below to view them here.</div>
-      <textarea id="lyricsEditor" placeholder="Paste or type lyrics / notes for this song..."></textarea>
+
+      <div class="track-list" id="playlistList" style="max-height:330px;"></div>
+    </div>
+  </section>
+
+  <!-- 5. LYRICS -->
+  <section class="panel" id="lyricsSection">
+    <div class="panel-head">
+      <span>Lyrics</span>
       <div class="row">
-        <button type="button" id="saveLyricsBtn" class="btn-xs">Save Lyrics</button>
-        <span class="hint" id="lyricsStatus"></span>
+        <a id="geniusLink" href="https://genius.com/" target="_blank" rel="noopener noreferrer" class="btn btn-xs">Open Genius</a>
+        <a id="googleLyricsLink" href="https://www.google.com/search?q=song+lyrics" target="_blank" rel="noopener noreferrer" class="btn btn-xs">Google Search</a>
       </div>
+    </div>
+    <div class="row">
+      <input id="lyricsQuery" placeholder="Artist and song title..." class="grow" />
+      <button type="button" id="findLyricsBtn" class="btn-primary">Find Lyrics</button>
+    </div>
+    <div id="lyricsOutput" class="hint">Search for a track or paste lyrics below to view them here.</div>
+    <textarea id="lyricsEditor" placeholder="Paste or type lyrics / notes for this song..."></textarea>
+    <div class="row">
+      <button type="button" id="saveLyricsBtn" class="btn-xs">Save Lyrics</button>
+      <span class="hint" id="lyricsStatus"></span>
     </div>
   </section>
 </div>
@@ -393,23 +618,45 @@
   (() => {
     const state = {
       tracks: [],
+      playlists: [],
+      selectedPlaylistFilter: "all",
       currentIndex: -1,
+      studioMode: "local",
+      studioYtTrack: null,
       decks: {
-        1: { track: null, baseVol: 0.9 },
-        2: { track: null, baseVol: 0.9 }
+        1: { track: null, mode: "local", baseVol: 0.9 },
+        2: { track: null, mode: "local", baseVol: 0.9 }
       },
       crossfade: 0,
-      savedLyrics: {}
+      savedLyrics: {},
+      tapTimes: { studio: [], 1: [], 2: [] }
     };
 
     try {
-      const raw = localStorage.getItem("tunescape_lyrics_v1");
-      if (raw) state.savedLyrics = JSON.parse(raw) || {};
+      const rawLyrics = localStorage.getItem("tunescape_lyrics_v1");
+      if (rawLyrics) state.savedLyrics = JSON.parse(rawLyrics) || {};
+
+      const rawPlaylists = localStorage.getItem("tunescape_playlists_v1");
+      if (rawPlaylists) state.playlists = JSON.parse(rawPlaylists) || [];
+
+      const rawYtTracks = localStorage.getItem("tunescape_yt_tracks_v1");
+      if (rawYtTracks) {
+        const savedYt = JSON.parse(rawYtTracks) || [];
+        savedYt.forEach((item) => state.tracks.push(item));
+      }
     } catch (_) {}
 
     const els = {
       filePicker: document.getElementById("filePicker"),
       studioAudio: document.getElementById("studioAudio"),
+      studioBpmBadge: document.getElementById("studioBpmBadge"),
+      studioTapBpmBtn: document.getElementById("studioTapBpmBtn"),
+      studioYtTitle: document.getElementById("studioYtTitle"),
+      studioYtUrl: document.getElementById("studioYtUrl"),
+      studioLoadYtBtn: document.getElementById("studioLoadYtBtn"),
+      ytToTape1Btn: document.getElementById("ytToTape1Btn"),
+      ytToTape2Btn: document.getElementById("ytToTape2Btn"),
+      studioYtWrap: document.getElementById("studioYtWrap"),
       studioTrackTitle: document.getElementById("studioTrackTitle"),
       studioTrackMeta: document.getElementById("studioTrackMeta"),
       studioPlayBtn: document.getElementById("studioPlayBtn"),
@@ -423,10 +670,25 @@
       studioSeek: document.getElementById("studioSeek"),
       studioVol: document.getElementById("studioVol"),
 
+      syncBpmBtn: document.getElementById("syncBpmBtn"),
       deckAudio1: document.getElementById("deckAudio1"),
       deckAudio2: document.getElementById("deckAudio2"),
+      t1BpmBadge: document.getElementById("t1BpmBadge"),
+      t2BpmBadge: document.getElementById("t2BpmBadge"),
+      t1TapBpmBtn: document.getElementById("t1TapBpmBtn"),
+      t2TapBpmBtn: document.getElementById("t2TapBpmBtn"),
       t1Title: document.getElementById("t1Title"),
       t2Title: document.getElementById("t2Title"),
+      t1CassetteLabel: document.getElementById("t1CassetteLabel"),
+      t2CassetteLabel: document.getElementById("t2CassetteLabel"),
+      t1CassetteSub: document.getElementById("t1CassetteSub"),
+      t2CassetteSub: document.getElementById("t2CassetteSub"),
+      t1LeftReel: document.getElementById("t1LeftReel"),
+      t1RightReel: document.getElementById("t1RightReel"),
+      t2LeftReel: document.getElementById("t2LeftReel"),
+      t2RightReel: document.getElementById("t2RightReel"),
+      t1YtWrap: document.getElementById("t1YtWrap"),
+      t2YtWrap: document.getElementById("t2YtWrap"),
       t1Time: document.getElementById("t1Time"),
       t2Time: document.getElementById("t2Time"),
       t1Play: document.getElementById("t1Play"),
@@ -442,9 +704,21 @@
       crossfader: document.getElementById("crossfader"),
       xfadeBadge: document.getElementById("xfadeBadge"),
 
+      visualizerCanvas: document.getElementById("visualizerCanvas"),
+      vizMode: document.getElementById("vizMode"),
+      vizHint: document.getElementById("vizHint"),
+
+      libraryFilter: document.getElementById("libraryFilter"),
       clearLibBtn: document.getElementById("clearLibBtn"),
       statusLine: document.getElementById("statusLine"),
       libraryList: document.getElementById("libraryList"),
+      ytTitleInput: document.getElementById("ytTitleInput"),
+      ytUrlInput: document.getElementById("ytUrlInput"),
+      addYtBtn: document.getElementById("addYtBtn"),
+      newPlaylistName: document.getElementById("newPlaylistName"),
+      createPlaylistBtn: document.getElementById("createPlaylistBtn"),
+      playlistList: document.getElementById("playlistList"),
+      playlistCountBadge: document.getElementById("playlistCountBadge"),
 
       lyricsQuery: document.getElementById("lyricsQuery"),
       findLyricsBtn: document.getElementById("findLyricsBtn"),
@@ -453,346 +727,4 @@
       lyricsOutput: document.getElementById("lyricsOutput"),
       lyricsEditor: document.getElementById("lyricsEditor"),
       saveLyricsBtn: document.getElementById("saveLyricsBtn"),
-      lyricsStatus: document.getElementById("lyricsStatus")
-    };
-
-    function formatTime(sec) {
-      if (!Number.isFinite(sec) || sec < 0) return "0:00";
-      const mins = Math.floor(sec / 60);
-      const rem = Math.floor(sec % 60);
-      return `${mins}:${rem < 10 ? "0" : ""}${rem}`;
-    }
-
-    function cleanTrackName(filename = "") {
-      return filename.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ").trim() || "Untitled Track";
-    }
-
-    function applyCrossfade() {
-      const xf = parseFloat(els.crossfader.value) || 0;
-      state.crossfade = xf;
-
-      // Equal-power-style gain curve
-      const g1 = Math.cos(xf * Math.PI * 0.5);
-      const g2 = Math.sin(xf * Math.PI * 0.5);
-
-      els.deckAudio1.volume = Math.min(1, Math.max(0, state.decks[1].baseVol * g1));
-      els.deckAudio2.volume = Math.min(1, Math.max(0, state.decks[2].baseVol * g2));
-
-      const p2 = Math.round(xf * 100);
-      const p1 = 100 - p2;
-      if (p2 === 0) {
-        els.xfadeBadge.textContent = "100% Tape 1";
-      } else if (p1 === 0) {
-        els.xfadeBadge.textContent = "100% Tape 2";
-      } else {
-        els.xfadeBadge.textContent = `${p1}% Tape 1 / ${p2}% Tape 2`;
-      }
-    }
-
-    function loadLyricsForQuery(query) {
-      const key = (query || "").trim().toLowerCase();
-      if (key && state.savedLyrics[key]) {
-        els.lyricsOutput.textContent = state.savedLyrics[key];
-        els.lyricsOutput.classList.remove("hint");
-        els.lyricsEditor.value = state.savedLyrics[key];
-        els.lyricsStatus.textContent = "Loaded saved lyrics.";
-      } else if (query && query.trim()) {
-        els.lyricsOutput.textContent = `No saved lyrics for "${query.trim()}" yet. Click "Find Lyrics" or "Google Search" to look them up, then paste and save them below.`;
-        els.lyricsOutput.classList.add("hint");
-        els.lyricsEditor.value = "";
-        els.lyricsStatus.textContent = "";
-      }
-    }
-
-    function syncLyricsSearchLinks(query) {
-      const trimmed = (query || "").trim();
-      if (!trimmed) {
-        els.geniusLink.href = "https://genius.com/";
-        els.googleLyricsLink.href = "https://www.google.com/search?q=song+lyrics";
-        return;
-      }
-      els.geniusLink.href = `https://genius.com/search?q=${encodeURIComponent(trimmed)}`;
-      els.googleLyricsLink.href = `https://www.google.com/search?q=${encodeURIComponent(trimmed + " lyrics")}`;
-    }
-
-    function loadTrackToStudio(index, autoplay = false) {
-      if (index < 0 || index >= state.tracks.length) return;
-      state.currentIndex = index;
-      const track = state.tracks[index];
-
-      els.studioAudio.src = track.url;
-      els.studioTrackTitle.textContent = track.title;
-      els.studioTrackMeta.textContent = `${track.fileName} (${(track.size / (1024 * 1024)).toFixed(1)} MB)`;
-      els.studioSeek.value = 0;
-      els.studioTimeCur.textContent = "0:00";
-      els.studioTimeDur.textContent = "0:00";
-
-      els.lyricsQuery.value = track.title;
-      syncLyricsSearchLinks(track.title);
-      loadLyricsForQuery(track.title);
-      renderLibrary();
-
-      if (autoplay) {
-        els.studioAudio.play().catch(() => {});
-      }
-    }
-
-    function sendTrackToTape(tapeNum, track) {
-      if (!track) return;
-      const isTape1 = tapeNum === 1;
-      const audioEl = isTape1 ? els.deckAudio1 : els.deckAudio2;
-      const titleBadge = isTape1 ? els.t1Title : els.t2Title;
-
-      state.decks[tapeNum].track = track;
-      audioEl.src = track.url;
-      audioEl.playbackRate = parseFloat(isTape1 ? els.t1Rate.value : els.t2Rate.value) || 1;
-      titleBadge.textContent = track.title;
-      applyCrossfade();
-      els.statusLine.textContent = `Loaded "${track.title}" into Tape ${tapeNum}.`;
-    }
-
-    function renderLibrary() {
-      els.libraryList.innerHTML = "";
-      if (!state.tracks.length) {
-        els.libraryList.innerHTML = `<div class="hint">No tracks imported yet.</div>`;
-        return;
-      }
-
-      state.tracks.forEach((track, idx) => {
-        const row = document.createElement("div");
-        row.className = "track-row";
-
-        const info = document.createElement("div");
-        info.className = "grow";
-        const activeTag = idx === state.currentIndex ? ` <span class="badge">Studio</span>` : "";
-        info.innerHTML = `<div class="track-title">${track.title}${activeTag}</div><div class="hint">${track.fileName}</div>`;
-
-        const actions = document.createElement("div");
-        actions.className = "row";
-
-        const loadBtn = document.createElement("button");
-        loadBtn.type = "button";
-        loadBtn.className = "btn-xs btn-primary";
-        loadBtn.textContent = "Studio";
-        loadBtn.addEventListener("click", () => loadTrackToStudio(idx, true));
-
-        const t1Btn = document.createElement("button");
-        t1Btn.type = "button";
-        t1Btn.className = "btn-xs btn-tape1";
-        t1Btn.textContent = "Tape 1";
-        t1Btn.addEventListener("click", () => sendTrackToTape(1, track));
-
-        const t2Btn = document.createElement("button");
-        t2Btn.type = "button";
-        t2Btn.className = "btn-xs btn-tape2";
-        t2Btn.textContent = "Tape 2";
-        t2Btn.addEventListener("click", () => sendTrackToTape(2, track));
-
-        actions.append(loadBtn, t1Btn, t2Btn);
-        row.append(info, actions);
-        els.libraryList.appendChild(row);
-      });
-    }
-
-    // File import handler
-    els.filePicker.addEventListener("change", (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-
-      const firstNewIdx = state.tracks.length;
-      files.forEach((file) => {
-        state.tracks.push({
-          title: cleanTrackName(file.name),
-          fileName: file.name,
-          size: file.size,
-          url: URL.createObjectURL(file)
-        });
-      });
-
-      els.statusLine.textContent = `Loaded ${state.tracks.length} track(s) into library.`;
-      renderLibrary();
-
-      if (state.currentIndex === -1) {
-        loadTrackToStudio(firstNewIdx, false);
-      }
-      e.target.value = "";
-    });
-
-    els.clearLibBtn.addEventListener("click", () => {
-      state.tracks.forEach((t) => URL.revokeObjectURL(t.url));
-      state.tracks = [];
-      state.currentIndex = -1;
-      els.studioAudio.pause();
-      els.studioAudio.removeAttribute("src");
-      els.studioTrackTitle.textContent = "No track loaded in Studio Deck";
-      els.studioTrackMeta.textContent = "Import a song or pick one from Music Library to preview here first.";
-      els.studioTimeCur.textContent = "0:00";
-      els.studioTimeDur.textContent = "0:00";
-      els.studioSeek.value = 0;
-      els.statusLine.textContent = "Library cleared.";
-      renderLibrary();
-    });
-
-    // Studio Deck controls
-    els.studioPlayBtn.addEventListener("click", () => {
-      if (!els.studioAudio.src && state.tracks.length) {
-        loadTrackToStudio(0, true);
-        return;
-      }
-      els.studioAudio.play().catch(() => {});
-    });
-
-    els.studioPauseBtn.addEventListener("click", () => els.studioAudio.pause());
-
-    els.studioStopBtn.addEventListener("click", () => {
-      els.studioAudio.pause();
-      els.studioAudio.currentTime = 0;
-    });
-
-    els.studioNextBtn.addEventListener("click", () => {
-      if (!state.tracks.length) return;
-      const nextIdx = (state.currentIndex + 1) % state.tracks.length;
-      loadTrackToStudio(nextIdx, true);
-    });
-
-    els.studioToTape1Btn.addEventListener("click", () => {
-      const current = state.tracks[state.currentIndex];
-      if (current) sendTrackToTape(1, current);
-    });
-
-    els.studioToTape2Btn.addEventListener("click", () => {
-      const current = state.tracks[state.currentIndex];
-      if (current) sendTrackToTape(2, current);
-    });
-
-    els.studioAudio.addEventListener("loadedmetadata", () => {
-      els.studioTimeDur.textContent = formatTime(els.studioAudio.duration);
-    });
-
-    els.studioAudio.addEventListener("timeupdate", () => {
-      const dur = els.studioAudio.duration || 0;
-      const cur = els.studioAudio.currentTime || 0;
-      els.studioTimeCur.textContent = formatTime(cur);
-      els.studioTimeDur.textContent = formatTime(dur);
-      if (dur > 0) {
-        els.studioSeek.value = String((cur / dur) * 100);
-      }
-    });
-
-    els.studioSeek.addEventListener("input", () => {
-      const dur = els.studioAudio.duration || 0;
-      if (dur > 0) {
-        els.studioAudio.currentTime = (parseFloat(els.studioSeek.value) / 100) * dur;
-      }
-    });
-
-    els.studioVol.addEventListener("input", () => {
-      els.studioAudio.volume = parseFloat(els.studioVol.value);
-    });
-    els.studioAudio.volume = parseFloat(els.studioVol.value);
-
-    // Tape 1 & Tape 2 controls
-    function toggleDeckPlay(audioEl) {
-      if (!audioEl.src) return;
-      if (audioEl.paused) {
-        audioEl.play().catch(() => {});
-      } else {
-        audioEl.pause();
-      }
-    }
-
-    els.t1Play.addEventListener("click", () => toggleDeckPlay(els.deckAudio1));
-    els.t2Play.addEventListener("click", () => toggleDeckPlay(els.deckAudio2));
-
-    els.t1Restart.addEventListener("click", () => {
-      if (!els.deckAudio1.src) return;
-      els.deckAudio1.currentTime = 0;
-      els.deckAudio1.play().catch(() => {});
-    });
-
-    els.t2Restart.addEventListener("click", () => {
-      if (!els.deckAudio2.src) return;
-      els.deckAudio2.currentTime = 0;
-      els.deckAudio2.play().catch(() => {});
-    });
-
-    els.t1Rate.addEventListener("input", () => {
-      const r = parseFloat(els.t1Rate.value) || 1;
-      els.deckAudio1.playbackRate = r;
-      els.t1RateVal.textContent = `${r.toFixed(2)}x`;
-    });
-
-    els.t2Rate.addEventListener("input", () => {
-      const r = parseFloat(els.t2Rate.value) || 1;
-      els.deckAudio2.playbackRate = r;
-      els.t2RateVal.textContent = `${r.toFixed(2)}x`;
-    });
-
-    els.t1Vol.addEventListener("input", () => {
-      state.decks[1].baseVol = parseFloat(els.t1Vol.value) || 0;
-      applyCrossfade();
-    });
-
-    els.t2Vol.addEventListener("input", () => {
-      state.decks[2].baseVol = parseFloat(els.t2Vol.value) || 0;
-      applyCrossfade();
-    });
-
-    els.crossfader.addEventListener("input", applyCrossfade);
-
-    function wireDeckTime(audioEl, timeEl) {
-      audioEl.addEventListener("timeupdate", () => {
-        timeEl.textContent = `${formatTime(audioEl.currentTime)} / ${formatTime(audioEl.duration)}`;
-      });
-      audioEl.addEventListener("loadedmetadata", () => {
-        timeEl.textContent = `${formatTime(audioEl.currentTime)} / ${formatTime(audioEl.duration)}`;
-      });
-    }
-    wireDeckTime(els.deckAudio1, els.t1Time);
-    wireDeckTime(els.deckAudio2, els.t2Time);
-
-    // Lyrics lookup & save
-    els.lyricsQuery.addEventListener("input", () => {
-      syncLyricsSearchLinks(els.lyricsQuery.value);
-    });
-
-    els.findLyricsBtn.addEventListener("click", () => {
-      const q = els.lyricsQuery.value.trim();
-      syncLyricsSearchLinks(q);
-      loadLyricsForQuery(q);
-      if (q) {
-        window.open(els.googleLyricsLink.href, "_blank", "noopener,noreferrer");
-      }
-    });
-
-    els.saveLyricsBtn.addEventListener("click", () => {
-      const key = els.lyricsQuery.value.trim().toLowerCase();
-      const text = els.lyricsEditor.value.trim();
-      if (!key) {
-        els.lyricsStatus.textContent = "Enter a song/artist title first.";
-        return;
-      }
-      if (text) {
-        state.savedLyrics[key] = text;
-        els.lyricsOutput.textContent = text;
-        els.lyricsOutput.classList.remove("hint");
-      } else {
-        delete state.savedLyrics[key];
-        els.lyricsOutput.textContent = "Cleared saved lyrics for this track.";
-        els.lyricsOutput.classList.add("hint");
-      }
-      try {
-        localStorage.setItem("tunescape_lyrics_v1", JSON.stringify(state.savedLyrics));
-        els.lyricsStatus.textContent = "Saved locally.";
-      } catch (_) {
-        els.lyricsStatus.textContent = "Updated in session (storage full or blocked).";
-      }
-    });
-
-    // Initial render
-    applyCrossfade();
-    renderLibrary();
-  })();
-</script>
-</body>
-</html>
+      lyricsStatus: document.getElementBy
