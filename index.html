@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TuneScape // Now Playing Studio Deck, Tape 1 & Tape 2, Library & Lyrics</title>
+  <title>TuneScape // Now Playing Studio Deck, Tape 1 &amp; Tape 2, Library &amp; Lyrics</title>
   <style>
     :root {
       --bg: #080c14;
@@ -17,7 +17,11 @@
       --tape2: #f59e0b;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -45,9 +49,19 @@
       border-bottom: 1px solid var(--border);
     }
 
-    h1 { font-size: 1.45rem; color: var(--accent); }
-    .hint { font-size: 0.8rem; color: var(--muted); }
-    .sr-file { display: none; }
+    h1 {
+      font-size: 1.45rem;
+      color: var(--accent);
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .sr-file {
+      display: none;
+    }
 
     button, .btn {
       cursor: pointer;
@@ -63,14 +77,37 @@
       align-items: center;
       gap: 0.35rem;
       text-decoration: none;
+      transition: opacity 0.15s ease, transform 0.08s ease;
     }
 
-    button:active, .btn:active { transform: scale(0.99); }
+    button:hover, .btn:hover {
+      opacity: 0.92;
+    }
 
-    .btn-primary { background: var(--accent); color: #06101c; border-color: var(--accent); }
-    .btn-tape1 { border-color: var(--tape1); color: #bbf7d0; }
-    .btn-tape2 { border-color: var(--tape2); color: #fde68a; }
-    .btn-xs { padding: 0.3rem 0.55rem; font-size: 0.76rem; }
+    button:active, .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #06101c;
+      border-color: var(--accent);
+    }
+
+    .btn-tape1 {
+      border-color: var(--tape1);
+      color: #bbf7d0;
+    }
+
+    .btn-tape2 {
+      border-color: var(--tape2);
+      color: #fde68a;
+    }
+
+    .btn-xs {
+      padding: 0.3rem 0.55rem;
+      font-size: 0.76rem;
+    }
 
     input, textarea {
       background: var(--bg);
@@ -82,6 +119,15 @@
       font-size: 0.85rem;
       width: 100%;
     }
+
+    input[type="range"] {
+      padding: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    #t1Rate, #t1Vol, #t1Play { accent-color: var(--tape1); }
+    #t2Rate, #t2Vol, #t2Play { accent-color: var(--tape2); }
 
     .panel {
       background: var(--panel);
@@ -133,8 +179,17 @@
     .deck.d1 { border-top: 3px solid var(--tape1); }
     .deck.d2 { border-top: 3px solid var(--tape2); }
 
-    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-    .grow { flex: 1; min-width: 120px; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .grow {
+      flex: 1;
+      min-width: 120px;
+    }
 
     .badge {
       font-size: 0.72rem;
@@ -142,6 +197,10 @@
       border-radius: 999px;
       background: rgba(56, 189, 248, 0.15);
       color: var(--accent);
+      max-width: 240px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .track-list {
@@ -164,6 +223,12 @@
       gap: 0.5rem;
     }
 
+    .track-title {
+      font-weight: 600;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
     #lyricsOutput {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -172,8 +237,14 @@
       white-space: pre-wrap;
       line-height: 1.5;
       font-size: 0.88rem;
+      min-height: 90px;
       max-height: 220px;
       overflow-y: auto;
+    }
+
+    #lyricsEditor {
+      min-height: 85px;
+      resize: vertical;
     }
   </style>
 </head>
@@ -182,7 +253,7 @@
   <header>
     <div>
       <h1>TuneScape Studio</h1>
-      <p class="hint">Now Playing Studio Deck • Tape 1 &amp; Tape 2 • Music Library • Lyrics</p>
+      <p class="hint">Now Playing Studio Deck &bull; Tape 1 &amp; Tape 2 &bull; Music Library &bull; Lyrics</p>
     </div>
     <div class="row">
       <label for="filePicker" class="btn btn-primary">
@@ -299,8 +370,429 @@
     <div class="panel">
       <div class="panel-head">
         <span>Lyrics</span>
-        <a id="geniusLink" href="https://genius.com/" target="_blank" rel="noopener" class="btn btn-xs">Open Genius</a>
+        <div class="row">
+          <a id="geniusLink" href="https://genius.com/" target="_blank" rel="noopener noreferrer" class="btn btn-xs">Open Genius</a>
+          <a id="googleLyricsLink" href="https://www.google.com/search?q=song+lyrics" target="_blank" rel="noopener noreferrer" class="btn btn-xs">Google Search</a>
+        </div>
       </div>
       <div class="row">
         <input id="lyricsQuery" placeholder="Artist and song title..." class="grow" />
         <button type="button" id="findLyricsBtn" class="btn-primary">Find Lyrics</button>
+      </div>
+      <div id="lyricsOutput" class="hint">Search for a track or paste lyrics below to view them here.</div>
+      <textarea id="lyricsEditor" placeholder="Paste or type lyrics / notes for this song..."></textarea>
+      <div class="row">
+        <button type="button" id="saveLyricsBtn" class="btn-xs">Save Lyrics</button>
+        <span class="hint" id="lyricsStatus"></span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  (() => {
+    const state = {
+      tracks: [],
+      currentIndex: -1,
+      decks: {
+        1: { track: null, baseVol: 0.9 },
+        2: { track: null, baseVol: 0.9 }
+      },
+      crossfade: 0,
+      savedLyrics: {}
+    };
+
+    try {
+      const raw = localStorage.getItem("tunescape_lyrics_v1");
+      if (raw) state.savedLyrics = JSON.parse(raw) || {};
+    } catch (_) {}
+
+    const els = {
+      filePicker: document.getElementById("filePicker"),
+      studioAudio: document.getElementById("studioAudio"),
+      studioTrackTitle: document.getElementById("studioTrackTitle"),
+      studioTrackMeta: document.getElementById("studioTrackMeta"),
+      studioPlayBtn: document.getElementById("studioPlayBtn"),
+      studioPauseBtn: document.getElementById("studioPauseBtn"),
+      studioStopBtn: document.getElementById("studioStopBtn"),
+      studioNextBtn: document.getElementById("studioNextBtn"),
+      studioToTape1Btn: document.getElementById("studioToTape1Btn"),
+      studioToTape2Btn: document.getElementById("studioToTape2Btn"),
+      studioTimeCur: document.getElementById("studioTimeCur"),
+      studioTimeDur: document.getElementById("studioTimeDur"),
+      studioSeek: document.getElementById("studioSeek"),
+      studioVol: document.getElementById("studioVol"),
+
+      deckAudio1: document.getElementById("deckAudio1"),
+      deckAudio2: document.getElementById("deckAudio2"),
+      t1Title: document.getElementById("t1Title"),
+      t2Title: document.getElementById("t2Title"),
+      t1Time: document.getElementById("t1Time"),
+      t2Time: document.getElementById("t2Time"),
+      t1Play: document.getElementById("t1Play"),
+      t2Play: document.getElementById("t2Play"),
+      t1Restart: document.getElementById("t1Restart"),
+      t2Restart: document.getElementById("t2Restart"),
+      t1Rate: document.getElementById("t1Rate"),
+      t2Rate: document.getElementById("t2Rate"),
+      t1RateVal: document.getElementById("t1RateVal"),
+      t2RateVal: document.getElementById("t2RateVal"),
+      t1Vol: document.getElementById("t1Vol"),
+      t2Vol: document.getElementById("t2Vol"),
+      crossfader: document.getElementById("crossfader"),
+      xfadeBadge: document.getElementById("xfadeBadge"),
+
+      clearLibBtn: document.getElementById("clearLibBtn"),
+      statusLine: document.getElementById("statusLine"),
+      libraryList: document.getElementById("libraryList"),
+
+      lyricsQuery: document.getElementById("lyricsQuery"),
+      findLyricsBtn: document.getElementById("findLyricsBtn"),
+      geniusLink: document.getElementById("geniusLink"),
+      googleLyricsLink: document.getElementById("googleLyricsLink"),
+      lyricsOutput: document.getElementById("lyricsOutput"),
+      lyricsEditor: document.getElementById("lyricsEditor"),
+      saveLyricsBtn: document.getElementById("saveLyricsBtn"),
+      lyricsStatus: document.getElementById("lyricsStatus")
+    };
+
+    function formatTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return "0:00";
+      const mins = Math.floor(sec / 60);
+      const rem = Math.floor(sec % 60);
+      return `${mins}:${rem < 10 ? "0" : ""}${rem}`;
+    }
+
+    function cleanTrackName(filename = "") {
+      return filename.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ").trim() || "Untitled Track";
+    }
+
+    function applyCrossfade() {
+      const xf = parseFloat(els.crossfader.value) || 0;
+      state.crossfade = xf;
+
+      // Equal-power-style gain curve
+      const g1 = Math.cos(xf * Math.PI * 0.5);
+      const g2 = Math.sin(xf * Math.PI * 0.5);
+
+      els.deckAudio1.volume = Math.min(1, Math.max(0, state.decks[1].baseVol * g1));
+      els.deckAudio2.volume = Math.min(1, Math.max(0, state.decks[2].baseVol * g2));
+
+      const p2 = Math.round(xf * 100);
+      const p1 = 100 - p2;
+      if (p2 === 0) {
+        els.xfadeBadge.textContent = "100% Tape 1";
+      } else if (p1 === 0) {
+        els.xfadeBadge.textContent = "100% Tape 2";
+      } else {
+        els.xfadeBadge.textContent = `${p1}% Tape 1 / ${p2}% Tape 2`;
+      }
+    }
+
+    function loadLyricsForQuery(query) {
+      const key = (query || "").trim().toLowerCase();
+      if (key && state.savedLyrics[key]) {
+        els.lyricsOutput.textContent = state.savedLyrics[key];
+        els.lyricsOutput.classList.remove("hint");
+        els.lyricsEditor.value = state.savedLyrics[key];
+        els.lyricsStatus.textContent = "Loaded saved lyrics.";
+      } else if (query && query.trim()) {
+        els.lyricsOutput.textContent = `No saved lyrics for "${query.trim()}" yet. Click "Find Lyrics" or "Google Search" to look them up, then paste and save them below.`;
+        els.lyricsOutput.classList.add("hint");
+        els.lyricsEditor.value = "";
+        els.lyricsStatus.textContent = "";
+      }
+    }
+
+    function syncLyricsSearchLinks(query) {
+      const trimmed = (query || "").trim();
+      if (!trimmed) {
+        els.geniusLink.href = "https://genius.com/";
+        els.googleLyricsLink.href = "https://www.google.com/search?q=song+lyrics";
+        return;
+      }
+      els.geniusLink.href = `https://genius.com/search?q=${encodeURIComponent(trimmed)}`;
+      els.googleLyricsLink.href = `https://www.google.com/search?q=${encodeURIComponent(trimmed + " lyrics")}`;
+    }
+
+    function loadTrackToStudio(index, autoplay = false) {
+      if (index < 0 || index >= state.tracks.length) return;
+      state.currentIndex = index;
+      const track = state.tracks[index];
+
+      els.studioAudio.src = track.url;
+      els.studioTrackTitle.textContent = track.title;
+      els.studioTrackMeta.textContent = `${track.fileName} (${(track.size / (1024 * 1024)).toFixed(1)} MB)`;
+      els.studioSeek.value = 0;
+      els.studioTimeCur.textContent = "0:00";
+      els.studioTimeDur.textContent = "0:00";
+
+      els.lyricsQuery.value = track.title;
+      syncLyricsSearchLinks(track.title);
+      loadLyricsForQuery(track.title);
+      renderLibrary();
+
+      if (autoplay) {
+        els.studioAudio.play().catch(() => {});
+      }
+    }
+
+    function sendTrackToTape(tapeNum, track) {
+      if (!track) return;
+      const isTape1 = tapeNum === 1;
+      const audioEl = isTape1 ? els.deckAudio1 : els.deckAudio2;
+      const titleBadge = isTape1 ? els.t1Title : els.t2Title;
+
+      state.decks[tapeNum].track = track;
+      audioEl.src = track.url;
+      audioEl.playbackRate = parseFloat(isTape1 ? els.t1Rate.value : els.t2Rate.value) || 1;
+      titleBadge.textContent = track.title;
+      applyCrossfade();
+      els.statusLine.textContent = `Loaded "${track.title}" into Tape ${tapeNum}.`;
+    }
+
+    function renderLibrary() {
+      els.libraryList.innerHTML = "";
+      if (!state.tracks.length) {
+        els.libraryList.innerHTML = `<div class="hint">No tracks imported yet.</div>`;
+        return;
+      }
+
+      state.tracks.forEach((track, idx) => {
+        const row = document.createElement("div");
+        row.className = "track-row";
+
+        const info = document.createElement("div");
+        info.className = "grow";
+        const activeTag = idx === state.currentIndex ? ` <span class="badge">Studio</span>` : "";
+        info.innerHTML = `<div class="track-title">${track.title}${activeTag}</div><div class="hint">${track.fileName}</div>`;
+
+        const actions = document.createElement("div");
+        actions.className = "row";
+
+        const loadBtn = document.createElement("button");
+        loadBtn.type = "button";
+        loadBtn.className = "btn-xs btn-primary";
+        loadBtn.textContent = "Studio";
+        loadBtn.addEventListener("click", () => loadTrackToStudio(idx, true));
+
+        const t1Btn = document.createElement("button");
+        t1Btn.type = "button";
+        t1Btn.className = "btn-xs btn-tape1";
+        t1Btn.textContent = "Tape 1";
+        t1Btn.addEventListener("click", () => sendTrackToTape(1, track));
+
+        const t2Btn = document.createElement("button");
+        t2Btn.type = "button";
+        t2Btn.className = "btn-xs btn-tape2";
+        t2Btn.textContent = "Tape 2";
+        t2Btn.addEventListener("click", () => sendTrackToTape(2, track));
+
+        actions.append(loadBtn, t1Btn, t2Btn);
+        row.append(info, actions);
+        els.libraryList.appendChild(row);
+      });
+    }
+
+    // File import handler
+    els.filePicker.addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      const firstNewIdx = state.tracks.length;
+      files.forEach((file) => {
+        state.tracks.push({
+          title: cleanTrackName(file.name),
+          fileName: file.name,
+          size: file.size,
+          url: URL.createObjectURL(file)
+        });
+      });
+
+      els.statusLine.textContent = `Loaded ${state.tracks.length} track(s) into library.`;
+      renderLibrary();
+
+      if (state.currentIndex === -1) {
+        loadTrackToStudio(firstNewIdx, false);
+      }
+      e.target.value = "";
+    });
+
+    els.clearLibBtn.addEventListener("click", () => {
+      state.tracks.forEach((t) => URL.revokeObjectURL(t.url));
+      state.tracks = [];
+      state.currentIndex = -1;
+      els.studioAudio.pause();
+      els.studioAudio.removeAttribute("src");
+      els.studioTrackTitle.textContent = "No track loaded in Studio Deck";
+      els.studioTrackMeta.textContent = "Import a song or pick one from Music Library to preview here first.";
+      els.studioTimeCur.textContent = "0:00";
+      els.studioTimeDur.textContent = "0:00";
+      els.studioSeek.value = 0;
+      els.statusLine.textContent = "Library cleared.";
+      renderLibrary();
+    });
+
+    // Studio Deck controls
+    els.studioPlayBtn.addEventListener("click", () => {
+      if (!els.studioAudio.src && state.tracks.length) {
+        loadTrackToStudio(0, true);
+        return;
+      }
+      els.studioAudio.play().catch(() => {});
+    });
+
+    els.studioPauseBtn.addEventListener("click", () => els.studioAudio.pause());
+
+    els.studioStopBtn.addEventListener("click", () => {
+      els.studioAudio.pause();
+      els.studioAudio.currentTime = 0;
+    });
+
+    els.studioNextBtn.addEventListener("click", () => {
+      if (!state.tracks.length) return;
+      const nextIdx = (state.currentIndex + 1) % state.tracks.length;
+      loadTrackToStudio(nextIdx, true);
+    });
+
+    els.studioToTape1Btn.addEventListener("click", () => {
+      const current = state.tracks[state.currentIndex];
+      if (current) sendTrackToTape(1, current);
+    });
+
+    els.studioToTape2Btn.addEventListener("click", () => {
+      const current = state.tracks[state.currentIndex];
+      if (current) sendTrackToTape(2, current);
+    });
+
+    els.studioAudio.addEventListener("loadedmetadata", () => {
+      els.studioTimeDur.textContent = formatTime(els.studioAudio.duration);
+    });
+
+    els.studioAudio.addEventListener("timeupdate", () => {
+      const dur = els.studioAudio.duration || 0;
+      const cur = els.studioAudio.currentTime || 0;
+      els.studioTimeCur.textContent = formatTime(cur);
+      els.studioTimeDur.textContent = formatTime(dur);
+      if (dur > 0) {
+        els.studioSeek.value = String((cur / dur) * 100);
+      }
+    });
+
+    els.studioSeek.addEventListener("input", () => {
+      const dur = els.studioAudio.duration || 0;
+      if (dur > 0) {
+        els.studioAudio.currentTime = (parseFloat(els.studioSeek.value) / 100) * dur;
+      }
+    });
+
+    els.studioVol.addEventListener("input", () => {
+      els.studioAudio.volume = parseFloat(els.studioVol.value);
+    });
+    els.studioAudio.volume = parseFloat(els.studioVol.value);
+
+    // Tape 1 & Tape 2 controls
+    function toggleDeckPlay(audioEl) {
+      if (!audioEl.src) return;
+      if (audioEl.paused) {
+        audioEl.play().catch(() => {});
+      } else {
+        audioEl.pause();
+      }
+    }
+
+    els.t1Play.addEventListener("click", () => toggleDeckPlay(els.deckAudio1));
+    els.t2Play.addEventListener("click", () => toggleDeckPlay(els.deckAudio2));
+
+    els.t1Restart.addEventListener("click", () => {
+      if (!els.deckAudio1.src) return;
+      els.deckAudio1.currentTime = 0;
+      els.deckAudio1.play().catch(() => {});
+    });
+
+    els.t2Restart.addEventListener("click", () => {
+      if (!els.deckAudio2.src) return;
+      els.deckAudio2.currentTime = 0;
+      els.deckAudio2.play().catch(() => {});
+    });
+
+    els.t1Rate.addEventListener("input", () => {
+      const r = parseFloat(els.t1Rate.value) || 1;
+      els.deckAudio1.playbackRate = r;
+      els.t1RateVal.textContent = `${r.toFixed(2)}x`;
+    });
+
+    els.t2Rate.addEventListener("input", () => {
+      const r = parseFloat(els.t2Rate.value) || 1;
+      els.deckAudio2.playbackRate = r;
+      els.t2RateVal.textContent = `${r.toFixed(2)}x`;
+    });
+
+    els.t1Vol.addEventListener("input", () => {
+      state.decks[1].baseVol = parseFloat(els.t1Vol.value) || 0;
+      applyCrossfade();
+    });
+
+    els.t2Vol.addEventListener("input", () => {
+      state.decks[2].baseVol = parseFloat(els.t2Vol.value) || 0;
+      applyCrossfade();
+    });
+
+    els.crossfader.addEventListener("input", applyCrossfade);
+
+    function wireDeckTime(audioEl, timeEl) {
+      audioEl.addEventListener("timeupdate", () => {
+        timeEl.textContent = `${formatTime(audioEl.currentTime)} / ${formatTime(audioEl.duration)}`;
+      });
+      audioEl.addEventListener("loadedmetadata", () => {
+        timeEl.textContent = `${formatTime(audioEl.currentTime)} / ${formatTime(audioEl.duration)}`;
+      });
+    }
+    wireDeckTime(els.deckAudio1, els.t1Time);
+    wireDeckTime(els.deckAudio2, els.t2Time);
+
+    // Lyrics lookup & save
+    els.lyricsQuery.addEventListener("input", () => {
+      syncLyricsSearchLinks(els.lyricsQuery.value);
+    });
+
+    els.findLyricsBtn.addEventListener("click", () => {
+      const q = els.lyricsQuery.value.trim();
+      syncLyricsSearchLinks(q);
+      loadLyricsForQuery(q);
+      if (q) {
+        window.open(els.googleLyricsLink.href, "_blank", "noopener,noreferrer");
+      }
+    });
+
+    els.saveLyricsBtn.addEventListener("click", () => {
+      const key = els.lyricsQuery.value.trim().toLowerCase();
+      const text = els.lyricsEditor.value.trim();
+      if (!key) {
+        els.lyricsStatus.textContent = "Enter a song/artist title first.";
+        return;
+      }
+      if (text) {
+        state.savedLyrics[key] = text;
+        els.lyricsOutput.textContent = text;
+        els.lyricsOutput.classList.remove("hint");
+      } else {
+        delete state.savedLyrics[key];
+        els.lyricsOutput.textContent = "Cleared saved lyrics for this track.";
+        els.lyricsOutput.classList.add("hint");
+      }
+      try {
+        localStorage.setItem("tunescape_lyrics_v1", JSON.stringify(state.savedLyrics));
+        els.lyricsStatus.textContent = "Saved locally.";
+      } catch (_) {
+        els.lyricsStatus.textContent = "Updated in session (storage full or blocked).";
+      }
+    });
+
+    // Initial render
+    applyCrossfade();
+    renderLibrary();
+  })();
+</script>
+</body>
+</html>
