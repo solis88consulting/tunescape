@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TuneScape // Now Playing Studio Deck, Tape Deck, Stage, EQ & Genius Lyrics</title>
+  <title>TuneScape // Now Playing Studio Deck, Tape 1 & Tape 2, Library & Lyrics</title>
   <style>
     :root {
       --bg: #080c14;
@@ -13,36 +13,26 @@
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-2: #a855f7;
       --tape1: #22c55e;
       --tape2: #f59e0b;
-      --danger: #ef4444;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at 15% 0%, #13223d 0%, var(--bg) 65%);
+      background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 1.25rem;
+      padding: 1.15rem;
     }
 
-    body.studio-off .panel:not(.studio-power-panel),
-    body.studio-off .grid-2,
-    body.studio-off .grid-3 {
-      opacity: 0.45;
-      pointer-events: none;
-      filter: grayscale(0.45);
-    }
-
-    .app-shell {
-      max-width: 1280px;
+    .app {
+      max-width: 1180px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 1.25rem;
+      gap: 1.15rem;
     }
 
     header {
@@ -50,579 +40,267 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 1rem;
-      padding-bottom: 1rem;
+      gap: 0.75rem;
+      padding-bottom: 0.85rem;
       border-bottom: 1px solid var(--border);
     }
 
-    header h1 {
-      font-size: 1.6rem;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
+    h1 { font-size: 1.45rem; color: var(--accent); }
+    .hint { font-size: 0.8rem; color: var(--muted); }
+    .sr-file { display: none; }
 
-    header p { color: var(--muted); font-size: 0.88rem; }
-
-    .header-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
-
-    .sr-file-input {
-      display: none;
-    }
-
-    button, .btn-label {
+    button, .btn {
       cursor: pointer;
       font-family: inherit;
+      font-size: 0.84rem;
       font-weight: 600;
-      font-size: 0.85rem;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--panel-2);
       color: var(--text);
-      padding: 0.55rem 0.9rem;
-      transition: all 0.18s ease;
+      padding: 0.5rem 0.85rem;
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
+      gap: 0.35rem;
       text-decoration: none;
     }
 
-    button:hover, .btn-label:hover { border-color: var(--accent); transform: translateY(-1px); }
-    button.active-mode { border-color: var(--accent); background: rgba(56, 189, 248, 0.18); color: #bae6fd; }
-    .btn-primary { background: var(--accent); color: #07101d; border-color: var(--accent); }
+    button:active, .btn:active { transform: scale(0.99); }
+
+    .btn-primary { background: var(--accent); color: #06101c; border-color: var(--accent); }
     .btn-tape1 { border-color: var(--tape1); color: #bbf7d0; }
     .btn-tape2 { border-color: var(--tape2); color: #fde68a; }
-    .btn-danger { border-color: rgba(239, 68, 68, 0.5); color: #fecaca; }
-    .btn-xs { padding: 0.32rem 0.6rem; font-size: 0.76rem; }
+    .btn-xs { padding: 0.3rem 0.55rem; font-size: 0.76rem; }
 
-    input, textarea, select {
+    input, textarea {
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 0.55rem 0.75rem;
+      padding: 0.55rem 0.7rem;
       font-family: inherit;
       font-size: 0.85rem;
+      width: 100%;
     }
-
-    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.25rem; }
 
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.15rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.9rem;
-    }
-
-    .panel-title {
-      font-size: 1rem;
-      font-weight: 700;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-
-    .power-toggle-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      padding: 0.35rem 0.7rem;
-      border-radius: 999px;
-    }
-
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 46px;
-      height: 24px;
-    }
-
-    .switch input { opacity: 0; width: 0; height: 0; }
-
-    .slider-switch {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background-color: #334155;
-      transition: 0.2s;
-      border-radius: 999px;
-    }
-
-    .slider-switch:before {
-      position: absolute;
-      content: "";
-      height: 18px;
-      width: 18px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      transition: 0.2s;
-      border-radius: 50%;
-    }
-
-    .switch input:checked + .slider-switch {
-      background-color: var(--tape1);
-    }
-
-    .switch input:checked + .slider-switch:before {
-      transform: translateX(22px);
-    }
-
-    .now-playing-card {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(168, 85, 247, 0.08));
-      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 1rem;
       display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .panel-head {
+      display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+    }
+
+    .studio-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 1rem;
     }
 
-    .np-bpm-bar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.6rem;
-      background: rgba(8, 12, 20, 0.65);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.55rem 0.8rem;
-    }
-
-    .np-info {
-      display: flex;
-      align-items: center;
-      gap: 0.85rem;
-      min-width: 240px;
-      flex: 1;
-    }
-
-    .np-art {
-      width: 58px;
-      height: 58px;
-      border-radius: 10px;
-      object-fit: cover;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-
-    .transport-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-      align-items: center;
-    }
-
-    .seek-row {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-
-    #stageContainer {
-      position: relative;
-      background: #05080f;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      min-height: 290px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    #stageContainer:fullscreen,
-    #stageContainer:-webkit-full-screen {
-      width: 100vw;
-      height: 100vh;
-      border-radius: 0;
-      border: none;
-    }
-
-    #stagePhoto {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      opacity: 0.42;
-      display: none;
-    }
-
-    #stagePhoto.visible { display: block; }
-
-    #ytStageWrap {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      max-height: 360px;
-      display: none;
-    }
-
-    #stageContainer:fullscreen #ytStageWrap,
-    #stageContainer:-webkit-full-screen #ytStageWrap {
-      max-height: 82vh;
-    }
-
-    #ytStageWrap.active { display: block; }
-    #ytStageWrap iframe { width: 100%; height: 100%; border: 0; border-radius: 8px; }
-
-    #stageCanvas {
-      position: relative;
-      z-index: 3;
-      width: 100%;
-      height: 110px;
-      pointer-events: none;
-    }
-
-    #stageContainer:fullscreen #stageCanvas,
-    #stageContainer:-webkit-full-screen #stageCanvas {
-      height: 150px;
-    }
-
-    .stage-overlay-bar {
-      position: relative;
-      z-index: 4;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.5rem;
-      background: rgba(8, 12, 20, 0.78);
-      padding: 0.5rem 0.75rem;
-      border-radius: 8px;
-      width: 100%;
-    }
-
-    .stage-stack {
-      position: relative;
-      z-index: 3;
-      width: 100%;
-      height: 100%;
-      padding: 0.75rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-
-    .tape-deck {
+    .deck {
       background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1rem;
+      border-radius: 10px;
+      padding: 0.9rem;
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
+      gap: 0.65rem;
     }
 
-    .tape-deck.tape-1 { border-top: 3px solid var(--tape1); }
-    .tape-deck.tape-2 { border-top: 3px solid var(--tape2); }
+    .deck.d1 { border-top: 3px solid var(--tape1); }
+    .deck.d2 { border-top: 3px solid var(--tape2); }
 
-    .bpm-strip {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.5rem;
-      background: rgba(8, 12, 20, 0.75);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.45rem 0.7rem;
-    }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .grow { flex: 1; min-width: 120px; }
 
-    .bpm-readout {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-weight: 800;
-      font-size: 0.95rem;
-      letter-spacing: 0.03em;
+    .badge {
+      font-size: 0.72rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
       color: var(--accent);
     }
-
-    .tape-1 .bpm-readout { color: #86efac; }
-    .tape-2 .bpm-readout { color: #fcd34d; }
-
-    .reels {
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.75rem;
-    }
-
-    .reel {
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      border: 4px dashed var(--muted);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.72rem;
-      color: var(--muted);
-    }
-
-    .reel.spinning { animation: spin 2.4s linear infinite; border-color: var(--accent); color: var(--accent); }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .crossfader-box {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.9rem 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
-
-    .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
-    .grow { flex: 1; min-width: 140px; }
-
-    .eq-bands {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 0.75rem;
-      align-items: end;
-      padding-top: 0.5rem;
-    }
-
-    .eq-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.35rem;
-      background: var(--panel-2);
-      padding: 0.65rem 0.35rem;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-    }
-
-    .eq-col input[type="range"] {
-      writing-mode: vertical-lr;
-      direction: rtl;
-      height: 110px;
-      cursor: pointer;
-    }
-
-    .eq-col span { font-size: 0.74rem; color: var(--muted); }
 
     .track-list {
       display: flex;
       flex-direction: column;
-      gap: 0.55rem;
-      max-height: 290px;
+      gap: 0.5rem;
+      max-height: 260px;
       overflow-y: auto;
     }
 
-    .track-item {
+    .track-row {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 0.5rem;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.65rem 0.8rem;
-      transition: border-color 0.2s ease, background 0.2s ease;
     }
 
-    .track-item.bpm-match {
-      border-color: var(--tape1);
-      background: linear-gradient(90deg, rgba(34, 197, 94, 0.14), rgba(56, 189, 248, 0.08));
-      box-shadow: inset 3px 0 0 var(--tape1);
-    }
-
-    .track-meta { display: flex; align-items: center; gap: 0.65rem; }
-    .track-thumb {
-      width: 40px;
-      height: 40px;
-      border-radius: 6px;
-      object-fit: cover;
+    #lyricsOutput {
       background: var(--bg);
       border: 1px solid var(--border);
-    }
-
-    .badge {
-      font-size: 0.7rem;
-      padding: 0.15rem 0.45rem;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-
-    .badge-bpm {
-      background: rgba(168, 85, 247, 0.16);
-      color: #e9d5ff;
-      border-color: rgba(168, 85, 247, 0.4);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-
-    .badge-match {
-      background: rgba(34, 197, 94, 0.2);
-      color: #bbf7d0;
-      border-color: rgba(34, 197, 94, 0.5);
-    }
-
-    .badge-playlist {
-      background: rgba(245, 158, 11, 0.18);
-      color: #fde68a;
-      border-color: rgba(245, 158, 11, 0.45);
-    }
-
-    #lyricsBox {
+      border-radius: 8px;
+      padding: 0.75rem;
       white-space: pre-wrap;
-      line-height: 1.55;
-      font-size: 0.9rem;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.9rem;
-      max-height: 260px;
+      line-height: 1.5;
+      font-size: 0.88rem;
+      max-height: 220px;
       overflow-y: auto;
     }
-
-    .hint { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
   </style>
 </head>
 <body>
-<div class="app-shell">
+<div class="app">
   <header>
     <div>
       <h1>TuneScape Studio</h1>
-      <p>Now Playing Studio Deck • Tape 1 &amp; Tape 2 DJ Deck • Visualizer + Photo Stage • EQ • Genius Lyrics</p>
+      <p class="hint">Now Playing Studio Deck • Tape 1 &amp; Tape 2 • Music Library • Lyrics</p>
     </div>
-    <div class="header-actions">
-      <div class="power-toggle-wrap">
-        <span class="hint" id="powerStatusLabel">Studio: ON</span>
-        <label class="switch" title="Studio On/Off Switch">
-          <input type="checkbox" id="studioPowerSwitch" checked />
-          <span class="slider-switch"></span>
-        </label>
-      </div>
-      <label for="audioFileInput" id="importSongsBtn" class="btn-label btn-primary">
-        Import Songs (.mp3, .wav, 3GB+)
-        <input type="file" id="audioFileInput" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/ogg,audio/flac" multiple class="sr-file-input" />
+    <div class="row">
+      <label for="filePicker" class="btn btn-primary">
+        Import Songs from Files
+        <input id="filePicker" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,audio/*" multiple class="sr-file" />
       </label>
-      <a class="btn-label" href="https://solis88consulting.github.io/">Portfolio</a>
+      <a href="https://solis88consulting.github.io/" class="btn">Portfolio</a>
     </div>
   </header>
 
-  <!-- TOP: Now Playing / Studio Deck -->
-  <section class="panel studio-power-panel" id="nowPlayingSection">
-    <div class="panel-title">
-      <span>Now Playing / Studio Deck</span>
+  <!-- Now Playing Studio Deck -->
+  <section class="panel" id="studioDeckSection">
+    <div class="panel-head">
+      <span>Now Playing Studio Deck</span>
       <div class="row">
-        <span class="badge" id="npSourceBadge">Ready</span>
-        <button type="button" id="npSaveToLibBtn" class="btn-xs">Save to Library</button>
-        <button type="button" id="npToTape1Btn" class="btn-tape1">Send to Tape 1</button>
-        <button type="button" id="npToTape2Btn" class="btn-tape2">Send to Tape 2</button>
+        <button type="button" id="studioToTape1Btn" class="btn-xs btn-tape1">Send to Tape 1</button>
+        <button type="button" id="studioToTape2Btn" class="btn-xs btn-tape2">Send to Tape 2</button>
       </div>
     </div>
 
-    <div class="now-playing-card">
-      <div class="np-info">
-        <img id="npArt" class="np-art" src="" alt="" style="display:none;" />
-        <div id="npPlaceholderArt" class="np-art" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:0.75rem;">♪</div>
-        <div>
-          <div id="npTitle" style="font-weight:700;font-size:1rem;">No track loaded yet</div>
-          <div class="hint" id="npSubtitle">Import songs or paste a YouTube song/playlist link to listen in the Studio Deck first, then send chosen tracks to Tape 1 or Tape 2.</div>
-        </div>
+    <div class="studio-box">
+      <div>
+        <div id="studioTrackTitle" style="font-weight:700;font-size:0.98rem;">No track loaded in Studio Deck</div>
+        <div class="hint" id="studioTrackMeta">Import a song or pick one from Music Library to preview here first.</div>
       </div>
-
-      <div class="transport-row">
-        <button type="button" id="npPrevBtn" title="Go Back / Previous Track">⏮ Go Back</button>
-        <button type="button" id="npPlayBtn" class="btn-primary" title="Play">▶ Play</button>
-        <button type="button" id="npPauseBtn" title="Pause">⏸ Pause</button>
-        <button type="button" id="npStopBtn" class="btn-danger" title="Stop">⏹ Stop</button>
-        <button type="button" id="npNextBtn" title="Next Track">⏭ Next</button>
-        <button type="button" id="npShuffleBtn" title="Shuffle">🔀 Shuffle: Off</button>
-        <button type="button" id="npRepeatBtn" title="Repeat">🔁 Repeat: Off</button>
+      <div class="row">
+        <button type="button" id="studioPlayBtn" class="btn-primary">Play</button>
+        <button type="button" id="studioPauseBtn">Pause</button>
+        <button type="button" id="studioStopBtn">Stop</button>
+        <button type="button" id="studioNextBtn">Next Track</button>
       </div>
     </div>
 
-    <div class="np-bpm-bar">
-      <div class="row">
-        <span class="hint">Studio BPM Detector:</span>
-        <span class="bpm-readout" id="npBpmReadout">--.- BPM</span>
-        <span class="hint" id="npBpmStatus">Load an audio track to detect tempo</span>
-      </div>
-      <div class="row">
-        <button type="button" id="npDetectBpmBtn" class="btn-xs btn-primary" title="Auto-detect BPM for Now Playing track">Detect BPM</button>
-        <button type="button" id="npTapBpmBtn" class="btn-xs" title="Tap repeatedly to set Now Playing BPM">Tap BPM</button>
-      </div>
-    </div>
-
-    <div class="seek-row">
-      <span class="hint" id="npTimeCurrent">0:00</span>
-      <input type="range" id="npSeekSlider" min="0" max="100" value="0" step="0.1" class="grow" />
-      <span class="hint" id="npTimeTotal">0:00</span>
+    <div class="row">
+      <span class="hint" id="studioTimeCur">0:00</span>
+      <input type="range" id="studioSeek" min="0" max="100" value="0" step="0.2" class="grow" />
+      <span class="hint" id="studioTimeDur">0:00</span>
       <span class="hint">Studio Vol:</span>
-      <input type="range" id="npVolumeSlider" min="0" max="1" step="0.01" value="0.85" style="width:110px;" />
+      <input type="range" id="studioVol" min="0" max="1" step="0.01" value="0.9" style="width:110px;" />
+    </div>
+    <audio id="studioAudio" playsinline preload="metadata"></audio>
+  </section>
+
+  <!-- DJ Deck: Tape 1 & Tape 2 -->
+  <section class="panel" id="djDeckSection">
+    <div class="panel-head">
+      <span>DJ Deck: Tape 1 &amp; Tape 2</span>
+      <span class="badge" id="xfadeBadge">100% Tape 1</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="deck d1">
+        <div class="panel-head">
+          <span>Tape 1</span>
+          <span class="badge" id="t1Title">Empty</span>
+        </div>
+        <div class="hint" id="t1Time">0:00 / 0:00</div>
+        <div class="row">
+          <button type="button" id="t1Play" class="btn-tape1">Play / Pause</button>
+          <button type="button" id="t1Restart">Restart</button>
+        </div>
+        <div class="row">
+          <span class="hint">Tempo:</span>
+          <input type="range" id="t1Rate" min="0.85" max="1.15" step="0.01" value="1" class="grow" />
+          <span class="hint" id="t1RateVal">1.00x</span>
+        </div>
+        <div class="row">
+          <span class="hint">Volume:</span>
+          <input type="range" id="t1Vol" min="0" max="1" step="0.01" value="0.9" class="grow" />
+        </div>
+        <audio id="deckAudio1" playsinline preload="metadata"></audio>
+      </div>
+
+      <div class="deck d2">
+        <div class="panel-head">
+          <span>Tape 2</span>
+          <span class="badge" id="t2Title">Empty</span>
+        </div>
+        <div class="hint" id="t2Time">0:00 / 0:00</div>
+        <div class="row">
+          <button type="button" id="t2Play" class="btn-tape2">Play / Pause</button>
+          <button type="button" id="t2Restart">Restart</button>
+        </div>
+        <div class="row">
+          <span class="hint">Tempo:</span>
+          <input type="range" id="t2Rate" min="0.85" max="1.15" step="0.01" value="1" class="grow" />
+          <span class="hint" id="t2RateVal">1.00x</span>
+        </div>
+        <div class="row">
+          <span class="hint">Volume:</span>
+          <input type="range" id="t2Vol" min="0" max="1" step="0.01" value="0.9" class="grow" />
+        </div>
+        <audio id="deckAudio2" playsinline preload="metadata"></audio>
+      </div>
+    </div>
+
+    <div class="row">
+      <strong class="hint">Crossfader:</strong>
+      <input type="range" id="crossfader" min="0" max="1" step="0.01" value="0" class="grow" />
     </div>
   </section>
 
-  <!-- Add YouTube Video or Playlist + Photo + Visualizer Quick Bar -->
-  <section class="panel">
-    <div class="panel-title">
-      <span>Add YouTube Song or Playlist + Stage Photo</span>
-      <span class="hint" id="importStatusBanner">Listen in Now Playing first, save songs or YouTube playlists to Music Library, and load any track onto Tape 1 / Tape 2.</span>
-    </div>
-    <div class="row">
-      <input id="ytUrlInput" class="grow" placeholder="Paste YouTube video or playlist link (watch, youtu.be, shorts, or ?list=...)" />
-      <label for="newTrackPhotoInput" id="pickTrackPhotoBtn" class="btn-label">
-        Add Song Photo
-        <input type="file" id="newTrackPhotoInput" accept="image/*" class="sr-file-input" />
-      </label>
-      <button type="button" id="addTrackBtn" class="btn-primary">Add &amp; Play in Studio</button>
-      <button type="button" id="saveYtPlaylistBtn" class="btn-xs">Save to Music Library</button>
-      <button type="button" id="addToDeck1Btn" class="btn-tape1">+ Tape 1</button>
-      <button type="button" id="addToDeck2Btn" class="btn-tape2">+ Tape 2</button>
-    </div>
-    <div class="row">
-      <span class="hint" id="newTrackPhotoStatus">No cover photo selected yet.</span>
-      <span class="hint">|</span>
-      <label for="stagePhotoInput" id="pickStagePhotoBtn" class="btn-label">
-        Stage Photo
-        <input type="file" id="stagePhotoInput" accept="image/*" class="sr-file-input" />
-      </label>
-      <select id="visModeSelect">
-        <option value="bars">Visualizer: Frequency Bars</option>
-        <option value="wave">Visualizer: Waveform</option>
-        <option value="off">Visualizer: Hidden</option>
-      </select>
-      <button type="button" id="fullscreenStageBtn">Full Screen Stage</button>
-    </div>
-  </section>
-
-  <!-- Visualizer + Photo Stage & Equalizer -->
+  <!-- Music Library & Lyrics -->
   <section class="grid-2">
     <div class="panel">
-      <div class="panel-title">
-        <span>Visualizer + Photo Stage</span>
-        <span class="badge" id="stageNowPlaying">Idle</span>
+      <div class="panel-head">
+        <span>Music Library</span>
+        <button type="button" id="clearLibBtn" class="btn-xs">Clear</button>
       </div>
-      <div id="stageContainer">
-        <img id="stagePhoto" alt="Stage Artwork" />
-        <div class="stage-stack">
-          <div id="ytStageWrap">
-            <div id="ytPlayer"></div>
-          </div>
-          <canvas id="
+      <div class="hint" id="statusLine">Select songs from iPad/iPhone Files to load them into your library.</div>
+      <div class="track-list" id="libraryList"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span>Lyrics</span>
+        <a id="geniusLink" href="https://genius.com/" target="_blank" rel="noopener" class="btn btn-xs">Open Genius</a>
+      </div>
+      <div class="row">
+        <input id="lyricsQuery" placeholder="Artist and song title..." class="grow" />
+        <button type="button" id="findLyricsBtn" class="btn-primary">Find Lyrics</button>
